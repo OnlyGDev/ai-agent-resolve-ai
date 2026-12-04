@@ -1,11 +1,23 @@
-# Resolve AI
+# Resolve AI for Studio Shop
 
-Ecommerce customer support platform with an independent demo storefront. Store branding is still to be selected.
+Resolve AI is the support assistant inside **Studio Shop**, a demo storefront for home-studio gear and desk essentials. Shoppers can ask about an order, pick up a saved conversation, or review an issue report before sending it to support.
+
+![Studio Shop storefront with the Resolve AI support panel open](backend/docs/assets/studio-shop-support.png)
+
+*An early demo screenshot of the storefront and the Support Assistant’s Messages tab.*
+
+## What you can try
+
+- **Ask for help anywhere.** Open the floating **Get help** button to start or resume a conversation, access messages, or view open tickets.
+- **Check an order.** Signed-in shoppers can check their own order status. From an order or tracking page, the assistant already knows which order they’re viewing.
+- **Send a report to support.** Review and edit a draft first. Submitting creates a local ticket and closes the chat without asking for a rating. When Zoho Desk sync is enabled, the worker sends the report and reads status changes back.
+- **Rate a resolved chat.** If the assistant solved the issue, the shopper can leave a star rating before ending the conversation.
+
+Studio Shop is a demo. Checkout and shipments are simulated; the store does not charge customers.
 
 ## Stack
 
-React + JavaScript + Vite frontend. Django 5.2 LTS + Django REST Framework backend.
-PostgreSQL is the local development database after the custom user migration. The original SQLite bootstrap file is preserved; pgvector and AI capabilities will be added later.
+React and Vite on the frontend; Django 5.2, Django REST Framework, and PostgreSQL on the backend. The support assistant uses the OpenAI API, and chat updates use WebSockets.
 
 ## Structure
 
@@ -56,7 +68,7 @@ npm run dev
 ```
 
 Open http://localhost:5173 to view the demo storefront. Studio Shop loads four synthetic products and their illustrations from Django. Run both servers and seed the demo catalog using the backend README. To verify the backend separately, open http://localhost:5173/api/health/ with both servers running.
-Vite proxies `/api`, `/admin` and `/static` to Django locally. No CORS configuration is needed for this setup.
+Vite proxies `/api`, `/admin` and `/static` to Django locally. Live WebSocket updates use the separate ASGI server described in the [live chat guide](backend/docs/LIVE_CHAT.md). No CORS configuration is needed for this setup.
 The API uses session authentication and defaults to authenticated access; health and catalog reads are public. Customer auth uses Django session cookies and CSRF checks, and profiles require a signed-in customer.
 Future session-authenticated writes must include Django's CSRF token.
 
@@ -71,12 +83,11 @@ npm run lint
 npm run build
 ```
 
-## Current scope
+## Project guides
 
-The React and Django foundation and the demo storefront homepage are implemented. The homepage has local product search, category filters, product previews, and a [frontend-only support assistant](frontend/docs/SUPPORT_ASSISTANT_UI.md) with scripted replies. Customer registration, sign-in, sign-out, profile editing and the [saved address book](frontend/docs/SAVED_ADDRESSES.md) are implemented. See [customer accounts](frontend/docs/CUSTOMER_ACCOUNTS.md). The [cart and demo checkout](frontend/docs/DEMO_CHECKOUT.md) are implemented and create simulated orders. The [order history and simulated tracking](frontend/docs/ORDER_TRACKING.md) are implemented. Dedicated catalog pages, password recovery, live chat, AI tools, RAG, tickets, approvals and integrations are not implemented. See the [homepage milestone and test checklist](frontend/docs/STOREFRONT_HOMEPAGE.md).
-
-Next milestone: [support assistant customer stories and intake guide](docs/SUPPORT_ASSISTANT_GUIDE.md).
-Start with [the documentation guide](docs/README.md), then review the [frontend experience](frontend/docs/FRONTEND_PLAN.md) and [backend plan](backend/docs/BACKEND_PLAN.md).
+- [Customer accounts](frontend/docs/CUSTOMER_ACCOUNTS.md), [saved addresses](frontend/docs/SAVED_ADDRESSES.md), [demo checkout](frontend/docs/DEMO_CHECKOUT.md), and [order tracking](frontend/docs/ORDER_TRACKING.md)
+- [Live chat](backend/docs/LIVE_CHAT.md), [ticket handoff](backend/docs/TICKET_HANDOFF.md), and [Zoho Desk setup](backend/docs/ZOHO_DESK_SETUP.md)
+- [Planned ClickUp and GitHub engineering handoff](docs/ENGINEERING_HANDOFF_PLAN.md)
 
 ## Production
 
