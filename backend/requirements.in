@@ -1,0 +1,7 @@
+Django>=5.2,<5.3
+djangorestframework
+django-environ
+psycopg[binary]
+channels==4.3.2
+uvicorn==0.55.0
+websockets==17.4

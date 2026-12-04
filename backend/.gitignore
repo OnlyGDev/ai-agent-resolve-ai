@@ -1,0 +1,43 @@
+# Keep local files out when backend is initialized as its own repository.
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Private keys and tool credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets/
+credentials/
+.envrc
+.netrc
+.sentryclirc
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+# Local databases and backups
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.dump
+*.pgdump
+*.sql.gz
+*.sql.dump
+staticfiles/
+media/
+# Frontend
+node_modules/
+dist/
+# Tools
+.DS_Store
+.pytest_cache/
+.coverage
+htmlcov/
+*.log

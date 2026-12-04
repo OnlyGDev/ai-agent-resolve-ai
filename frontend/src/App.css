@@ -1,0 +1,25 @@
+ .shell { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
+header { display: flex; align-items: center; justify-content: space-between; min-height: 104px; border-bottom: 1px solid #dde3d8; gap: 20px; }
+.brand { display: flex; align-items: center; font-size: 26px; font-weight: 700; text-decoration: none; letter-spacing: -1px; }
+.brand-mark { display: grid; place-items: center; height: 36px; width: 36px; background: #244a3b; color: #e0f0c3; border-radius: 10px; margin-right: 12px; padding-bottom: 3px; }
+.brand-ai { color: #6e8260; margin-left: 4px; font-weight: 400; }
+.environment { color: #617067; font-size: 12px; border: 1px solid #d7dfd1; border-radius: 30px; padding: 8px 12px; }
+.intro { padding: 76px 0 52px; }
+.eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 700; color: #617756; }
+h1 { font-size: clamp(40px, 5.4vw, 68px); line-height: 1.1; letter-spacing: -3px; font-weight: 500; margin: 25px 0; }
+h1 span { color: #71846a; }
+.description { max-width: 560px; font-size: 16px; color: #64736b; line-height: 1.8; }
+.connection { display: inline-flex; align-items: center; gap: 9px; margin-top: 22px; padding: 10px 14px; border-radius: 7px; background: #e9ede3; font-size: 12px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #8c9883; }
+.connected .status-dot { background: #3a784d; }
+.offline .status-dot { background: #b07c33; }
+.modules { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #dce2d6; border-radius: 12px; overflow: hidden; background: #fffef9; }
+article { padding: 30px; }
+article + article { border-left: 1px solid #dce2d6; }
+.module-number { color: #73806d; font-size: 10px; letter-spacing: 1.3px; font-weight: 600; }
+h2 { font-size: 21px; font-weight: 500; letter-spacing: -.6px; margin: 27px 0 13px; }
+article p { color: #69766c; font-size: 13px; line-height: 1.8; margin-bottom: 25px; }
+.planned { display: inline-block; font-size: 10px; color: #677260; background: #f0f2e9; padding: 5px 9px; border-radius: 4px; }
+footer { display: flex; justify-content: space-between; gap: 20px; padding: 30px 0; font-size: 11px; color: #798471; }
+footer a { text-decoration: none; }
+@media (max-width: 760px) { .shell { padding: 0 24px; } header { min-height: 85px; } .environment { font-size: 10px; } .intro { padding: 45px 0 35px; } h1 { letter-spacing: -1.8px; } .modules { grid-template-columns: 1fr; } article + article { border-left: 0; border-top: 1px solid #dce2d6; } footer { flex-wrap: wrap; } }

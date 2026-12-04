@@ -1,0 +1,22 @@
+export async function accountRequest(path, { method = 'GET', data, signal, extraHeaders } = {}) {
+  const headers = { Accept: 'application/json', ...extraHeaders }
+  if (method !== 'GET') {
+    const csrf = await fetch('/api/auth/csrf/', { credentials: 'same-origin', cache: 'no-store', signal })
+    const token = csrf.ok && (await csrf.json()).csrf_token
+    if (!token) throw new Error('Could not start a secure session. Try again.')
+    headers['X-CSRFToken'] = token
+    headers['Content-Type'] = 'application/json'
+  }
+  const response = await fetch(path, {
+    method, headers, signal, credentials: 'same-origin', cache: 'no-store',
+    body: method === 'GET' ? undefined : JSON.stringify(data ?? {}),
+  })
+  const payload = await response.json().catch(() => null)
+  if (!response.ok || !payload) {
+    const error = new Error(payload?.error || 'Studio Shop couldn’t complete that request. Try again.')
+    error.status = response.status
+    throw error
+  }
+  return payload
+}
+
