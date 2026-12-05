@@ -49,3 +49,10 @@ Check locally: open the homepage, verify all seven photos on desktop and mobile,
 Verified: all five frontend tests, lint, and production build passed. Headless Chrome at 1440px and 375px verified all seven local photos, the shop CTA, product preview, search, and the support launcher.
 
 Visual refinement: the hero and microphone detail now come from the same warm, daylight-lit studio shoot, paired with a ring-light photo in similar tones. The photo strips retain more vertical room for the stands and gear.
+
+### Consistent product photo sizing
+
+Every catalog card and product quick view uses a responsive 4:3 frame, whether
+the source is a storefront photo or an image from Django. Photos fill the
+frame without stretching; the grid stays aligned even when a photo is slow
+to load. Similar demo products can still share representative photos.
