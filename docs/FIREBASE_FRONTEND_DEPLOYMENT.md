@@ -115,3 +115,7 @@ Guests see that a Studio Shop account is required for live support. **Sign in
 to chat** links to the supported storefront login; **Try a sample chat** stays
 separate and doesn't save a conversation. On the default Firebase URLs, the
 support panel doesn't request live conversations from the API.
+
+The storefront header shows **Sign in** to guests and **My account** when the
+customer session is active. On the Firebase fallback hosts, it links to the
+custom storefront login without calling the session endpoint.
