@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { accountRequest } from './accountApi.js'
 import { apiAssetUrl } from './apiEndpoints.js'
+import { fetchCatalogList } from './catalogApi.js'
 import { readPendingOrder, removePurchased, setBagQuantity, useBag, writePendingOrder } from './cartStore.js'
 import './commerce.css'
 import AccountShell from './AccountShell.jsx'
@@ -19,7 +20,7 @@ function useCatalog(items, attempt = 0) {
     const controller = new AbortController()
     const params = new URLSearchParams()
     for (const slug of slugs.split(',')) params.append('slug', slug)
-    accountRequest('/api/products/?' + params, { signal: controller.signal }).then(({ results }) => {
+    fetchCatalogList('/api/products/?' + params, controller.signal).then((results) => {
       if (!controller.signal.aborted) setState({ slugs, attempt, products: new Map(results.map((item) => [item.slug, item])) })
     }).catch((failure) => {
       if (!controller.signal.aborted) setState({ slugs, attempt, error: failure.message })

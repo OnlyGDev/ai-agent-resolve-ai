@@ -30,3 +30,13 @@ test('does not silently show an incomplete catalog when page two fails', async (
     : { ok: false }
   await assert.rejects(fetchCatalogList('/api/products/', undefined, fetcher), /Catalog unavailable/)
 })
+
+test('bag product prices do not send session credentials and keep repeated slug filters', async () => {
+  const rows = [{ slug: 'charging-station-tray', price_minor: 4300 }, { slug: 'lamp', price_minor: 6800 }]
+  const products = await fetchCatalogList('/api/products/?slug=charging-station-tray&slug=lamp', undefined, async (url, options) => {
+    assert.equal(options.credentials, 'omit')
+    assert.deepEqual(new URL(url).searchParams.getAll('slug'), ['charging-station-tray', 'lamp'])
+    return { ok: true, json: async () => ({ results: rows, next: null }) }
+  })
+  assert.deepEqual(products, rows)
+})
