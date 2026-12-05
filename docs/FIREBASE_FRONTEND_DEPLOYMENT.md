@@ -121,8 +121,8 @@ On the VPS, Django allows only the custom storefront for credentialed CORS,
 CSRF, and WebSockets. Nginx forwards HTTPS to Django and proxies WebSocket
 upgrades. The public routes allow sign-in, sign-out, a read-only profile,
 conversation creation and history, messages and feedback, and the read-only
-ticket list. Registration, checkout, and ticket submission aren't part of this
-rollout. Run the demo with a provisioned customer account, not an admin login.
+ticket list. Checkout and ticket submission aren't part of this rollout.
+Use a customer account, not an admin login.
 
 The VPS limits chat requests and simultaneous sockets at the edge; the app
 also limits replies per account. To check the release, use a demo account to
@@ -131,3 +131,12 @@ exercises a local reply and a WebSocket update without calling AI or filing a
 ticket. Another customer's conversation and the default Firebase origin must
 be denied. Validate Nginx before a reload and keep a rollback copy of the
 previous configuration.
+
+### Public demo signup
+
+Anyone can create a customer account at `https://resolveai.onlyg.dev/signup`.
+The Nginx route accepts only POST and OPTIONS from the custom storefront;
+the default Firebase hosts stay browse-only. Django validates CSRF and the
+submitted password, and Nginx limits signup attempts per IP and across the
+site. Signup creates the customer profile and signs the customer in. This demo
+does not verify email ownership. Checkout and ticket submission remain off.
