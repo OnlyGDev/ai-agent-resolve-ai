@@ -18,7 +18,9 @@ const studioPhoto = (name) => import.meta.env.BASE_URL + 'studio-photos/' + name
 
 function ProductArt({ item, preview = false }) {
   const photo = Object.hasOwn(studioProductPhotos, item.slug) ? studioProductPhotos[item.slug] : null
-  return <img className={photo ? 'sf-photo sf-photo-' + photo : ''} src={photo ? studioPhoto(photo) : apiAssetUrl(item.image_url)} alt="" width="360" height="260" loading={preview ? 'eager' : 'lazy'} decoding="async"/>
+  return <span className="sf-product-media"><img className={photo ? 'sf-photo-' + photo : undefined}
+    src={photo ? studioPhoto(photo) : apiAssetUrl(item.image_url)} alt="" width="360" height="270"
+    loading={preview ? 'eager' : 'lazy'} decoding="async"/></span>
 }
 
 export default function Storefront() {
