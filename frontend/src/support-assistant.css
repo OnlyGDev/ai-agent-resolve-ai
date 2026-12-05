@@ -112,3 +112,6 @@ dialog.studio-assistant {
 .sa-emoji{margin-inline-end:.3em}
 
 .account-page:has(~ .studio-global-help){padding-bottom:max(88px,env(safe-area-inset-bottom))}
+
+.studio-assistant .sa-action-link { display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
+.studio-assistant .sa-action-link:focus-visible { outline:2px solid var(--sa-dark); outline-offset:3px; }

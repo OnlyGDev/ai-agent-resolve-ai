@@ -4,7 +4,7 @@ import { supportSocketUrl } from './apiEndpoints.js'
 const root = '/api/support/'
 const path = (id) => root + 'conversations/' + id + '/'
 
-export function useLiveSupport(open, id) {
+export function useLiveSupport(open, id, browseOnly = false) {
   const [state, setState] = useState({ mode: 'loading', chats: [], tickets: [] })
   const [detail, setDetail] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -20,7 +20,7 @@ export function useLiveSupport(open, id) {
   }, [])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || browseOnly) return
     const ctrl = new AbortController()
     accountRequest(root + 'conversations/', { signal: ctrl.signal }).then((result) => {
       if (ctrl.signal.aborted) return
@@ -34,7 +34,7 @@ export function useLiveSupport(open, id) {
       if (!ctrl.signal.aborted) setState({ mode: failure.status === 401 ? 'guest' : 'error', chats: [], tickets: [] })
     })
     return () => ctrl.abort()
-  }, [open, reload])
+  }, [open, reload, browseOnly])
 
   useEffect(() => {
     if (!open || state.mode !== 'live' || !id) return
@@ -124,7 +124,7 @@ export function useLiveSupport(open, id) {
     }
   }
 
-  return { ...state, detail, busy, error, start, send, feedback, refreshChat: (id) => {
+  return { ...state, mode: browseOnly ? 'guest' : state.mode, detail, busy, error, start, send, feedback, refreshChat: (id) => {
     accountRequest(path(id)).then(save).catch((failure) => setError(failure.message))
   }, reset: () => {
     setError('')

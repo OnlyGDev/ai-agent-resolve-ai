@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { addToBag, useBag } from './cartStore.js'
 import './storefront.css'
 import { apiAssetUrl } from './apiEndpoints.js'
+import { accountRequest } from './accountApi.js'
+import { supportAccess } from './supportAccess.js'
 import { fetchCatalogList } from './catalogApi.js'
 import { useSupportLauncher } from './supportLauncherContext.js'
 
@@ -20,6 +22,26 @@ function ProductArt({ item, preview = false }) {
 }
 
 export default function Storefront() {
+  const { browseOnly, signInHref } = supportAccess(window.location.origin)
+  const [signedIn, setSignedIn] = useState(false)
+  useEffect(() => {
+    if (browseOnly) return
+    let pending
+    function checkSession() {
+      pending?.abort()
+      const controller = new AbortController()
+      pending = controller
+      accountRequest('/api/auth/me/', { signal: controller.signal }).then(({ user }) => {
+        if (!controller.signal.aborted) setSignedIn(Boolean(user))
+      }).catch(() => {
+        if (!controller.signal.aborted) setSignedIn(false)
+      })
+    }
+    const restore = (event) => { if (event.persisted) checkSession() }
+    checkSession()
+    window.addEventListener('pageshow', restore)
+    return () => { window.removeEventListener('pageshow', restore); pending?.abort() }
+  }, [browseOnly])
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [catalogState, setCatalogState] = useState('loading')
@@ -75,7 +97,7 @@ export default function Storefront() {
         <form className="sf-search" role="search" onSubmit={(event) => { event.preventDefault(); setQuery(draft.trim()); setCategory(''); scrollToCatalog() }}>
           <label className="sf-hidden" htmlFor="store-search">Search demo products</label><input id="store-search" type="search" placeholder="Find studio essentials…" value={draft} onChange={(event) => setDraft(event.target.value)}/><button type="submit" aria-label="Search">↗</button>
         </form>
-        <a className="sf-account" href="/account/profile">Account</a>
+        <a className="sf-account" href={signedIn ? '/account/profile' : signInHref}>{signedIn ? 'My account' : 'Sign in'}</a>
         <a className="sf-bag" href="/cart">Bag <span>{bagCount}</span></a>
       </div>
     </header>

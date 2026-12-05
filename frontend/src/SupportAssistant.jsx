@@ -4,6 +4,7 @@ import {
   activeSupportTickets, cleanSupportMessage, demoSupportTickets, maxMessageLength, supportReply, supportTopics,
 } from './supportDemo.js'
 import { useLiveSupport } from './useLiveSupport.js'
+import { supportAccess } from './supportAccess.js'
 import TicketReview from './TicketReview.jsx'
 import { wantsTicketReview } from './ticketIntent.js'
 import './support-assistant.css'
@@ -104,9 +105,11 @@ export default function SupportAssistant({ dialogRef, order }) {
   const [review, setReview] = useState(false)
   const [showSample, setShowSample] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
-  const server = useLiveSupport(isOpen, activeId)
+  const { browseOnly, signInHref } = supportAccess(window.location.origin)
+  const server = useLiveSupport(isOpen, activeId, browseOnly)
   const live = server.mode === 'live'
-  const ready = live || server.mode === 'guest'
+  const guest = server.mode === 'guest'
+  const ready = live || guest
   const tabRefs = useRef({})
   const messagesTabHeading = useRef(null)
   const list = live ? server.chats : chats
@@ -197,7 +200,7 @@ export default function SupportAssistant({ dialogRef, order }) {
           <Icon path={icon}/>{label}
         </button>)}
       </nav>
-      <p className="sa-notice" id="studio-assistant-notice"><strong>{live ? 'Studio Shop' : 'Demo mode'}</strong> <span>{live ? (server.enabled ? 'AI chat messages are processed by OpenAI.' : 'AI replies are off. Ticket review is available.') : 'Sign in for saved chats and tickets. Guest replies are samples.'}</span></p>
+      <p className="sa-notice" id="studio-assistant-notice"><strong>{live ? 'Studio Shop' : 'Demo mode'}</strong> <span>{live ? (server.enabled ? 'AI chat messages are processed by OpenAI.' : 'AI replies are off. Ticket review is available.') : 'Live chat requires a Studio Shop account. Sample chats aren’t saved.'}</span></p>
       {server.mode === 'error' && <p className="sa-notice" role="alert">Support couldn’t load. <button type="button" className="sa-link-button" onClick={server.retryLoad}>Try again</button></p>}
       {server.error && <p className="sa-notice" role="alert">{server.error}</p>}
       {visibleOrderId && <p className="sa-context"><span>DEMO ORDER</span><a href={'/account/orders/' + visibleOrderId + '/tracking'}><strong>#{visibleOrderId.slice(0, 8).toUpperCase()}</strong> · Track order</a></p>}
@@ -206,10 +209,11 @@ export default function SupportAssistant({ dialogRef, order }) {
         <div className="sa-welcome">
           <p className="sa-section-kicker">STUDIO SHOP SUPPORT</p>
           <h3>{wave}{intro}</h3>
-          <p>{resumable ? 'Pick up where you left off, or start a new chat for a different issue.' : 'Start a conversation with Resolve AI.'}</p>
+          <p>{guest ? 'Sign in with your Studio Shop account to start a live chat.' : resumable ? 'Pick up where you left off, or start a new chat for a different issue.' : 'Start a conversation with Resolve AI.'}</p>
           <div className="sa-home-actions">
-            {resumable && <button type="button" className="sa-primary" disabled={server.busy} onClick={() => openChat(resumable.id)}>Resume latest chat <span aria-hidden="true">↗</span></button>}
-            <button type="button" className={resumable ? 'sa-outline' : 'sa-primary'} disabled={!ready || server.busy} onClick={() => startChat()}>Start a chat{!resumable && <span aria-hidden="true"> ↗</span>}</button>
+            {guest && <a className="sa-primary sa-action-link" href={signInHref}>Sign in to chat <span aria-hidden="true">↗</span></a>}
+            {resumable && <button type="button" className={live ? 'sa-primary' : 'sa-outline'} disabled={server.busy} onClick={() => openChat(resumable.id)}>{live ? 'Resume latest chat' : 'Resume sample chat'} <span aria-hidden="true">↗</span></button>}
+            <button type="button" className={guest || resumable ? 'sa-outline' : 'sa-primary'} disabled={!ready || server.busy} onClick={() => startChat()}>{guest ? 'Try a sample chat' : 'Start a chat'}{live && !resumable && <span aria-hidden="true"> ↗</span>}</button>
           </div>
         </div>
         <h4 className="sa-list-title">Your activity</h4>
@@ -224,14 +228,14 @@ export default function SupportAssistant({ dialogRef, order }) {
         {tab === 'messages' && (review && live && activeId ? <TicketReview key={activeId} conversationId={activeId} onBack={() => setReview(false)} onSubmitted={() => { server.refreshChat(activeId); server.retryLoad() }} onTickets={() => showTab('tickets')}/> : chat ? <SupportChat key={chat.id} chat={chat} onSend={send} onBack={backToMessages} onReview={() => setReview(true)} onFeedback={(action, score) => server.feedback(chat.id, action, score)} onNewChat={() => startChat()} live={live} aiEnabled={server.enabled} busy={server.busy} onRetry={(id) => server.send(chat.id, '', id)}/> : live && activeId ? <p role="status">Loading your conversation…</p> : <>
           <div className="sa-section-head">
             <h3 ref={messagesTabHeading} tabIndex={-1}>Previous messages</h3>
-            <button type="button" className="sa-outline" disabled={!ready || server.busy} onClick={() => startChat()}>New chat</button>
+            <button type="button" className="sa-outline" disabled={!ready || server.busy} onClick={() => startChat()}>{guest ? 'New sample chat' : 'New chat'}</button>
           </div>
           <p className="sa-section-copy">{live ? 'Your recent saved conversations with Resolve AI.' : 'Demo chats from this page session. They reset when you leave or refresh.'}</p>
           {list.length ? <ul className="sa-list">{list.map(({ id, title, messages, feedback_state, rating }) => <li key={id}>
             <button type="button" className="sa-row" onClick={() => openChat(id)}>
               <Icon path={tabs[1].icon}/><span><strong>{title}</strong><small>{live ? (feedback_state === 'closed' ? (rating ? 'Closed · ' + rating + '/5' : 'Closed · Ticket submitted') : 'Saved conversation') : (messages.length / 2) + (messages.length === 2 ? ' exchange' : ' exchanges')}</small></span><span aria-hidden="true">›</span>
             </button>
-          </li>)}</ul> : <div className="sa-empty"><strong>No messages yet</strong><p>Start a chat and it’ll appear here.</p></div>}
+          </li>)}</ul> : <div className="sa-empty"><strong>No messages yet</strong><p>{guest ? 'Try a sample chat, or sign in for saved chats.' : 'Start a chat and it’ll appear here.'}</p></div>}
         </>)}
       </section>
 
