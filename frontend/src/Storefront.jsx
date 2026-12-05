@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { addToBag, useBag } from './cartStore.js'
 import './storefront.css'
+import { apiAssetUrl, apiUrl } from './apiEndpoints.js'
 import { useSupportLauncher } from './supportLauncherContext.js'
 
 const policies = [
@@ -10,7 +11,7 @@ const policies = [
 const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })
 
 async function fetchList(path, signal) {
-  const response = await fetch(path, { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+  const response = await fetch(apiUrl(path), { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
   if (!response.ok) throw new Error('Catalog unavailable')
   const data = await response.json()
   if (!Array.isArray(data.results)) throw new Error('Invalid catalog response')
@@ -22,7 +23,7 @@ const studioPhoto = (name) => import.meta.env.BASE_URL + 'studio-photos/' + name
 
 function ProductArt({ item, preview = false }) {
   const photo = Object.hasOwn(studioProductPhotos, item.slug) ? studioProductPhotos[item.slug] : null
-  return <img className={photo ? 'sf-photo sf-photo-' + photo : ''} src={photo ? studioPhoto(photo) : item.image_url} alt="" width="360" height="260" loading={preview ? 'eager' : 'lazy'} decoding="async"/>
+  return <img className={photo ? 'sf-photo sf-photo-' + photo : ''} src={photo ? studioPhoto(photo) : apiAssetUrl(item.image_url)} alt="" width="360" height="260" loading={preview ? 'eager' : 'lazy'} decoding="async"/>
 }
 
 export default function Storefront() {

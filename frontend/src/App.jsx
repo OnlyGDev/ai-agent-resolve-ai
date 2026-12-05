@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import { apiUrl } from './apiEndpoints.js'
 
 export default function App() {
   const [api, setApi] = useState('checking')
@@ -7,7 +8,7 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 8000)
-    fetch('/api/health/', { signal: controller.signal })
+    fetch(apiUrl('/api/health/'), { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('API unavailable')
         const data = await response.json()

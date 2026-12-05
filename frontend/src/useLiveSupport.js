@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { accountRequest } from './accountApi.js'
+import { supportSocketUrl } from './apiEndpoints.js'
 const root = '/api/support/'
 const path = (id) => root + 'conversations/' + id + '/'
 
@@ -51,8 +52,7 @@ export function useLiveSupport(open, id) {
     refresh()
     // This socket carries only a change notice. Read the actual transcript
     // through the same authenticated API used on page refresh.
-    const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const socket = new WebSocket(scheme + '//' + window.location.host + '/ws/support/' + id + '/')
+    const socket = new WebSocket(supportSocketUrl(id, window.location.origin))
     socket.addEventListener('message', refresh)
     return () => { socket.removeEventListener('message', refresh); socket.close(); reading?.abort() }
   }, [open, state.mode, id, save])

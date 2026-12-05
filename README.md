@@ -65,6 +65,7 @@ In another terminal, from the project directory:
 nvm use
 cd frontend
 npm ci
+cp -n .env.example .env.development.local  # Keep an existing local override.
 npm run dev
 ```
 

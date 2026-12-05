@@ -27,7 +27,7 @@ install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
 install -d -m 750 -o ubuntu -g ubuntu /home/ubuntu/projects /home/ubuntu/projects/resolve-ai
 ```
 
-Skip user creation if the account already exists. Add only your own verified public key to `/home/ubuntu/.ssh/authorized_keys`, owned by `ubuntu:ubuntu` with mode `600`. Never overwrite existing authorized keys or copy a private key. Test the new login in a second Mac terminal before changing any admin SSH policy. This runbook does not grant `ubuntu` sudo; perform package and service administration from the separate admin session.
+Skip user creation if the account already exists. Add only your own verified public key to `/home/ubuntu/.ssh/authorized_keys`, owned by `ubuntu:ubuntu` with mode `600`. Never overwrite existing authorized keys or copy a private key. Test the new login in a second Mac terminal before changing any admin SSH policy. On a fresh VPS, this procedure does not grant `ubuntu` sudo. Perform package and service administration from the separate admin session until you've deliberately chosen the operator policy below.
 
 From your Mac, open the VPS with `ssh ubuntu@<VPS_PUBLIC_IP>`. Within the connection:
 
@@ -141,6 +141,29 @@ curl -fsS http://127.0.0.1:8000/api/health/
 For the Zoho worker, follow [Zoho Desk setup](../backend/docs/ZOHO_DESK_SETUP.md). Once enabled and verified, set its `autostart` to `true` and run `supervisorctl reread` and `supervisorctl update` so it starts after reboot. Diagnose locally with `supervisorctl tail resolve-ai-web stderr` or the worker's equivalent, without sharing credentials or customer data.
 
 **No Celery or Redis for this milestone.** The current Zoho queue is stored in PostgreSQL and processed by the watcher. The WebSocket code uses database polling. Consider a shared channel layer, broker, or additional workers only when the app is changed to use them and there is a tested reason to add them.
+
+## Private Django Admin through SSH
+
+On the Resolve AI VPS, Supervisor manages `resolve-ai-web` on `127.0.0.1:8000`. Nginx serves the private admin, API, WebSocket route, and collected static assets on `127.0.0.1:8080`; neither port is public. The Nginx site is `/etc/nginx/sites-available/resolve-ai-private`. The loopback admin login, admin stylesheet, and API liveness checks passed. A public backend domain and TLS, Zoho worker activation, and deployment automation are separate changes.
+
+From your Mac, leave this tunnel open:
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:8080 ubuntu@<VPS_PUBLIC_IP>
+```
+
+Open `http://127.0.0.1:18080/admin/` in your Mac browser. If an admin account is needed, open a separate SSH login as `ubuntu`, go to `~/projects/resolve-ai/backend`, and use `.venv/bin/python manage.py createsuperuser`. Enter the password interactively. A system administrator can use `supervisorctl restart resolve-ai-web` and then check `supervisorctl status resolve-ai-web` and `curl -fsS http://127.0.0.1:8080/api/health/`.
+
+**Ubuntu operator commands.** The owner explicitly enabled full passwordless sudo for `ubuntu` on this VPS. Treat that account's SSH key as root-level access. This is not the default for a new install, and no deployment workflow should use this admin access.
+
+```bash
+sudo supervisorctl status resolve-ai-web
+sudo supervisorctl restart resolve-ai-web
+```
+
+To revoke full sudo and restore the earlier two-command scope, keep a separate root session open, remove only `/etc/sudoers.d/resolve-ai-ubuntu-admin`, and run `visudo -c`. The earlier scoped Supervisor rule remains installed.
+
+After an intentional static-asset update, run `collectstatic` as `ubuntu`, then publish only those collected assets to `/var/www/resolve-ai-backend/static/` as the administrator. Do not make the app directory or environment file readable by Nginx.
 
 ## 5. Handoff to the domain guide
 

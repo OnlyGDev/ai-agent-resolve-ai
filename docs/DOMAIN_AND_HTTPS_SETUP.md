@@ -6,6 +6,12 @@ Follow the [VPS server guide](VPS_SERVER_SETUP.md) first. This guide covers only
 
 Follow [Firebase frontend deployment](FIREBASE_FRONTEND_DEPLOYMENT.md) for `resolveai.onlyg.dev`. **Only `api-resolveai.onlyg.dev` points to the VPS.** For the VPS steps below, use `api-resolveai.onlyg.dev` as the DNS record, Nginx server name, certificate and health-check hostname. Its Nginx site proxies API and WebSocket traffic and serves collected Django assets; it does not serve React or use a SPA fallback. CSRF, CORS, and WebSocket origins still use the **frontend** origin `https://resolveai.onlyg.dev` as detailed in the Firebase guide.
 
+## Current backend HTTPS rollout
+
+Namecheap's `api-resolveai` A record resolves to the VPS. The Nginx site `resolve-ai-public` redirects HTTP to HTTPS and uses a Let's Encrypt certificate obtained with Certbot's webroot at `/var/www/resolve-ai-acme`. The renewal timer is active and a deploy hook reloads Nginx after renewal. Keep port 80 available for the ACME challenge.
+
+The first public routes are [Django Admin](https://api-resolveai.onlyg.dev/admin/) and [API health](https://api-resolveai.onlyg.dev/api/health/). The admin still requires a Django staff login; Nginx rate-limits its login endpoint and marks authentication cookies secure over HTTPS. The integration API and WebSocket remain private until the React connection is ready. The Django service and SSH tunnel are still bound to loopback.
+
 The walkthrough below also preserves the single-host alternative. Do not apply its `resolveai` A record or Let's Encrypt commands verbatim when Firebase owns the frontend hostname.
 
 ## 1. Point the subdomain to the VPS

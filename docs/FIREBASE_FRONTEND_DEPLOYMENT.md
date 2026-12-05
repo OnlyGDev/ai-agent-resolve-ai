@@ -34,12 +34,22 @@ The Hosting config should publish only `dist` and redirect client-side routes in
 
 ## 2. Prepare the frontend and backend for separate origins
 
-These are **implementation steps**, not just Hosting settings. The current frontend uses relative paths, same-origin cookies, and a WebSocket on the frontend hostname.
+The split-origin code is implemented in the integration changes. It is not yet running on the VPS or baked into the public Firebase release. By default, React points to `https://api-resolveai.onlyg.dev`, even with no frontend env file. For local development, copy `frontend/.env.example` to `frontend/.env.development.local` and restart Vite. Its `VITE_API_BASE_URL=local` setting uses the existing Vite proxy for API and WebSocket requests. The live Actions workflow can override the default through the optional **repository variable** `RESOLVE_AI_LIVE_API_BASE_URL`. Frontend values are embedded in the build. Never put private credentials there.
 
-1. Add a public build option such as `VITE_API_BASE_URL=https://api-resolveai.onlyg.dev`. Use it consistently for health, catalog, account, order, and support requests, and for relative product-image URLs. Derive the `wss:` origin for the support socket from that API base. Preserve the relative-path Vite proxy for local development. Never put keys or passwords in a [Vite build variable](https://vite.dev/guide/env-and-mode.html); the browser can see them.
-2. For authenticated requests, including the CSRF bootstrap, send credentials using `credentials: 'include'` in the split build. Continue sending the JSON CSRF token as `X-CSRFToken` on writes. Configure Django to allow credentialed CORS **only** for `https://resolveai.onlyg.dev`, including required preflight headers and methods. Do not use a wildcard origin.
-3. On the VPS, set `DJANGO_ALLOWED_HOSTS` for `api-resolveai.onlyg.dev` (and the loopback health check), and explicitly trust `https://resolveai.onlyg.dev` for both `DJANGO_CSRF_TRUSTED_ORIGINS` and `SUPPORT_WEBSOCKET_ORIGINS`. Verify Nginx forwards the WebSocket upgrade and overwrites the forwarded HTTPS header. Use secure cookies, keep session cookies scoped to the API host, and run Django’s deployment checks. The two HTTPS subdomains are same-site but not same-origin.
-4. Do not include the unprotected staff preview in the public customer build. Keep Django admin private. Keep the existing Python/Django compatibility warning and PostgreSQL verification from the [VPS guide](VPS_SERVER_SETUP.md) as public launch gates.
+On the VPS, sync the backend's pinned production dependencies and update the **private** backend environment:
+
+```dotenv
+DJANGO_CORS_ALLOWED_ORIGINS=https://resolveai.onlyg.dev
+DJANGO_CSRF_TRUSTED_ORIGINS=https://resolveai.onlyg.dev
+SUPPORT_WEBSOCKET_ORIGINS=https://resolveai.onlyg.dev
+DJANGO_TRUST_PROXY_HTTPS=True
+```
+
+Set the proxy flag only when Nginx is trusted and overwrites `X-Forwarded-Proto`; keep Django on loopback. Keep `DJANGO_ALLOWED_HOSTS` set for the API hostname and private health check. The backend defaults to secure cookies with debug off, and session cookies stay scoped to the API hostname. The two HTTPS subdomains are same-site but not same-origin. Credentialed CORS is restricted to the exact configured origin and to `/api/`; admin gets no CORS headers. Checkout permits the idempotency header, and writes continue to require a CSRF token.
+
+After tests on PostgreSQL, enable the required customer API, product assets and WebSocket routes in Nginx while leaving admin separate. Keep the staff preview out of the public build and put usage limits in place before enabling billable AI or external ticket sync for public traffic. Do not widen the credentialed origin to the default Firebase preview on a different site to work around cookie restrictions.
+
+Verified locally: the Django suite (90 tests on PostgreSQL, including allowed and rejected origins, checkout preflight and CSRF login), frontend suite (including live-default and local override tests), lint, and the Vite build with the HTTPS API origin. Browser sign-in and WSS on the real custom domain still need verification. Check the [VPS guide](VPS_SERVER_SETUP.md) for the currently staged Python version and support caveat.
 
 ## 3. Configure DNS and certificates
 
@@ -77,7 +87,7 @@ VITE_API_BASE_URL=https://api-resolveai.onlyg.dev npm run build
 firebase hosting:channel:deploy preview --project "$FIREBASE_PROJECT_ID" --expires 7d
 ```
 
-The environment variable is a proposed name: this build command only changes the API origin after step 2 is implemented. Use the [preview channel](https://firebase.google.com/docs/hosting/test-preview-deploy) to inspect the static build. Preview links are shareable and the default Firebase domain is cross-site to `onlyg.dev`. Do not widen the production allowlist or weaken cookies to make that URL work. Test full authenticated flows on your HTTPS custom hostname or an explicitly allowed same-site staging hostname.
+Set the build variable before building; setting it after deployment does not change files already on Firebase. Use the [preview channel](https://firebase.google.com/docs/hosting/test-preview-deploy) to inspect the static build. Preview links are shareable and the default Firebase domain is cross-site to `onlyg.dev`. Do not widen the production allowlist or weaken cookies to make that URL work. Test full authenticated flows on your HTTPS custom hostname or an explicitly allowed same-site staging hostname.
 
 Before live release, verify catalog and product images, sign-in and sign-out across refresh, a CSRF-protected write, order isolation between two synthetic users, and live chat over WSS. Confirm the production API rejects an unapproved origin. If using Zoho, verify one synthetic ticket end-to-end before enabling it for general use.
 
