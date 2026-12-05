@@ -34,6 +34,7 @@ ecommerce-support-platform/
 
 - Node 26.13.1 (`nvm install` then `nvm use` in this directory)
 - Python 3.11+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) for the backend environment
 
 ## Backend
 
@@ -43,9 +44,9 @@ Open a terminal in this project directory:
 
 ```bash
 cd backend
-python3 -m venv .venv
+uv venv --python 3.11 .venv
+uv pip sync --python .venv/bin/python requirements/local.txt
 source .venv/bin/activate
-pip install -r requirements/local.txt
 cp -n .env.example .env  # First setup only; preserve any existing configuration.
 # Set a local secret and DATABASE_URL in .env before continuing.
 python manage.py migrate
@@ -87,6 +88,7 @@ npm run build
 
 - [Customer accounts](frontend/docs/CUSTOMER_ACCOUNTS.md), [saved addresses](frontend/docs/SAVED_ADDRESSES.md), [demo checkout](frontend/docs/DEMO_CHECKOUT.md), and [order tracking](frontend/docs/ORDER_TRACKING.md)
 - [Live chat](backend/docs/LIVE_CHAT.md), [ticket handoff](backend/docs/TICKET_HANDOFF.md), and [Zoho Desk setup](backend/docs/ZOHO_DESK_SETUP.md)
+- [Planned Sentry monitoring and bug triage](docs/SENTRY_MONITORING_PLAN.md)
 - [Planned ClickUp and GitHub engineering handoff](docs/ENGINEERING_HANDOFF_PLAN.md)
 
 ## Production

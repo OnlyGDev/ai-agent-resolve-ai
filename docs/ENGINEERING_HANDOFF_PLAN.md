@@ -10,6 +10,7 @@ Studio Shop has a customer-facing chat powered by OpenAI. It answers shop questi
 
 Use Git for version control and a private GitHub repository initially. Bitbucket is workable and already familiar, but GitHub gives this portfolio project a straightforward home for draft pull requests, repeatable CI checks, and a human-reviewed merge. Check that the chosen private-repository plan supports enforcing the intended branch rules before granting the bot write access. If enforcement isn't available, keep the first pilot local and submit patches manually. Never make the live demo repository public just to get branch protection. A separately scrubbed portfolio repo can come later.
 
+- **Sentry (planned):** runtime crash evidence from the running demo. See the [monitoring plan](SENTRY_MONITORING_PLAN.md).
 - **Zoho Desk:** customer case, support follow-up and customer-visible status.
 - **ClickUp:** engineering intake, ownership, acceptance criteria and verification.
 - **GitHub:** branch, diff, test results, review, merge and release evidence.

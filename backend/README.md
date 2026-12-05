@@ -4,13 +4,13 @@ Django 5.2 + Django REST Framework. Today the backend has the Django admin, sess
 
 ## Run the current backend
 
-From the project root:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. On macOS with Homebrew, use `brew install uv`. From the project root:
 
 ```sh
 cd backend
-python3 -m venv .venv  # First setup only
+uv venv --python 3.11 .venv  # First setup only
+uv pip sync --python .venv/bin/python requirements/local.txt
 source .venv/bin/activate
-python -m pip install -r requirements/local.txt
 cp -n .env.example .env  # Keep an existing .env
 ```
 
@@ -37,14 +37,14 @@ The Vite dev server proxies API calls to Django; keep both on one origin in the 
 
 ## Dependency files
 
-Install one profile from `backend/`:
+From `backend/`, sync the local environment with its pinned dependency profile:
 
 | Profile | Command | Contents |
 | --- | --- | --- |
-| Local | `python -m pip install -r requirements/local.txt` | Includes production pins. Put future developer-only tools here. |
+| Local | `uv pip sync --python .venv/bin/python requirements/local.txt` | Includes production pins. Put future developer-only tools here. |
 | Production | `python -m pip install -r requirements/prod.txt` | Pinned runtime dependencies only. |
 
-The current app uses the same runtime packages locally and in deployment. No new packages were added. Choose and configure a production WSGI/ASGI server separately; Django's development server is not a production server. `requirements.in` lists the direct runtime dependencies for maintaining the production pins.
+An existing local `.venv` can also be synced with the local command without recreating it. This setup uses uv with the existing requirements files; it does not require a separate lockfile. The production profile remains unchanged. No new packages were added. Choose and configure a production WSGI/ASGI server separately; Django's development server is not a production server. `requirements.in` lists the direct runtime dependencies for maintaining the production pins.
 
 ## Local PostgreSQL status
 

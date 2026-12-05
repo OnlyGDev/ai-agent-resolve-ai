@@ -14,7 +14,7 @@ Local PostgreSQL is configured through DATABASE_URL. Add pgvector when building 
 
 Local sequence:
 
-1. Activate `backend/.venv`; install `requirements/local.txt` when needed.
+1. From `backend/`, create the local environment with `uv venv --python 3.11 .venv`, sync it with `uv pip sync --python .venv/bin/python requirements/local.txt`, and activate it with `source .venv/bin/activate`.
 2. Configure `.env` without overwriting existing credentials.
 3. Run `python manage.py check` and inspect migration state.
 4. Confirm `AUTH_USER_MODEL` points to `accounts.User` before creating customer/staff data.

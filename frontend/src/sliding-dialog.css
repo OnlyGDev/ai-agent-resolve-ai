@@ -1,0 +1,31 @@
+/* Keep the closed dialog in the top layer just long enough to slide away.
+   Browsers without discrete transitions retain native instant dismissal. */
+@supports (transition-behavior: allow-discrete) {
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[data-sliding-dialog] {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      transition: transform 220ms ease, opacity 220ms ease,
+        display 220ms allow-discrete, overlay 220ms allow-discrete;
+    }
+    dialog[data-sliding-dialog][open] {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    @starting-style {
+      dialog[data-sliding-dialog][open] {
+        transform: translateX(calc(100% + 24px));
+        opacity: 0;
+      }
+    }
+    dialog[data-sliding-dialog]::backdrop {
+      opacity: 0;
+      transition: opacity 220ms ease, display 220ms allow-discrete,
+        overlay 220ms allow-discrete;
+    }
+    dialog[data-sliding-dialog][open]::backdrop { opacity: 1; }
+    @starting-style {
+      dialog[data-sliding-dialog][open]::backdrop { opacity: 0; }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { useBackdropDismiss } from './useBackdropDismiss.js'
 import { useEffect, useRef, useState } from 'react'
 import {
   activeSupportTickets, cleanSupportMessage, demoSupportTickets, maxMessageLength, supportReply, supportTopics,
@@ -96,6 +97,7 @@ function SupportChat({ chat, onSend, onBack, onRetry, onReview, onFeedback, onNe
 }
 
 export default function SupportAssistant({ dialogRef, order }) {
+  const backdropDismiss = useBackdropDismiss()
   const [tab, setTab] = useState('home')
   const [chats, setChats] = useState([])
   const [activeId, setActiveId] = useState(null)
@@ -181,7 +183,7 @@ export default function SupportAssistant({ dialogRef, order }) {
     requestAnimationFrame(() => messagesTabHeading.current?.focus())
   }
 
-  return <dialog className="studio-assistant" ref={dialogRef} aria-labelledby="studio-assistant-title" aria-describedby="studio-assistant-notice" onToggle={(event) => { if (event.currentTarget.open) setIsOpen(true) }} onClose={() => { setIsOpen(false); server.reset(); showTab('home') }}>
+  return <dialog className="studio-assistant" ref={dialogRef} {...backdropDismiss} aria-labelledby="studio-assistant-title" aria-describedby="studio-assistant-notice" onToggle={(event) => { if (event.currentTarget.open) setIsOpen(true) }} onClose={() => { setIsOpen(false); server.reset(); showTab('home') }}>
     <div className="sa-shell">
       <header className="sa-header">
         <span className="sa-mark" aria-hidden="true">✦</span>
