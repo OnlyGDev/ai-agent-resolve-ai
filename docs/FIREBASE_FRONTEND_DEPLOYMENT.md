@@ -110,3 +110,24 @@ catalog rollout does not open customer account, checkout, or chat routes.
 The demo products live in PostgreSQL. The homepage loads all pages of the
 featured product list, preserving filters, rather than assuming a single
 25-row response.
+
+### Signed-in support demo
+
+Customer sessions and live chat use the custom storefront,
+`https://resolveai.onlyg.dev`. The default Firebase URL still serves the public
+catalog, but is not an approved origin for account or support requests.
+
+On the VPS, Django allows only the custom storefront for credentialed CORS,
+CSRF, and WebSockets. Nginx forwards HTTPS to Django and proxies WebSocket
+upgrades. The public routes allow sign-in, sign-out, a read-only profile,
+conversation creation and history, messages and feedback, and the read-only
+ticket list. Registration, checkout, and ticket submission aren't part of this
+rollout. Run the demo with a provisioned customer account, not an admin login.
+
+The VPS limits chat requests and simultaneous sockets at the edge; the app
+also limits replies per account. To check the release, use a demo account to
+sign in, open **Start a chat**, and ask **Where is my order?**. That test
+exercises a local reply and a WebSocket update without calling AI or filing a
+ticket. Another customer's conversation and the default Firebase origin must
+be denied. Validate Nginx before a reload and keep a rollback copy of the
+previous configuration.
