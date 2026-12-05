@@ -1,0 +1,79 @@
+name: Firebase frontend live
+
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.nvmrc'
+      - '.github/workflows/firebase-hosting-live.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resolve-ai-firebase-live
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Verify and build live frontend
+    if: >-
+      github.repository == 'OnlyGDev/ai-agent-resolve-ai' &&
+      github.ref == 'refs/heads/main' &&
+      vars.RESOLVE_AI_FIREBASE_LIVE == 'true' &&
+      vars.RESOLVE_AI_FIREBASE_PROJECT_ID == 'resolveai-4cb8b' &&
+      vars.RESOLVE_AI_FIREBASE_SITE_ID == 'resolveai-4cb8b'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolve-ai-frontend-live
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy Firebase live site
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: firebase-live
+      url: https://resolveai-4cb8b.web.app/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: resolve-ai-frontend-live
+          path: frontend/dist
+      - name: Target only the Resolve AI hosting site
+        run: |
+          jq -n '{
+            hosting: {
+              site: "resolveai-4cb8b",
+              public: "dist",
+              ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
+              rewrites: [{source: "**", destination: "/index.html"}]
+            }
+          }' > frontend/firebase.json
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_LIVE_SERVICE_ACCOUNT }}
+          projectId: resolveai-4cb8b
+          entryPoint: frontend
+          channelId: live

@@ -56,7 +56,16 @@ The repository's `.github/workflows/firebase-hosting.yml` builds, tests, and lin
 3. Leave `RESOLVE_AI_FIREBASE_PREVIEWS` unset until the customer-only build is ready for a shareable preview. Then set it to `true`. Optionally set `RESOLVE_AI_PREVIEW_API_BASE_URL` for the frontend's public build setting once that code exists. A same-repo pull request can then get a seven-day preview after checks pass. Forked pull requests run checks only; they are not given deployment credentials.
 4. Check the workflow run in GitHub Actions for the preview link. Opening or merging a pull request does not publish to the live site. A later live workflow should use a separate protected environment and must wait for the HTTPS, cookies, and WebSocket smoke tests.
 
-## 5. Manual preview and live release
+## 5. GitHub Actions live release
+
+The separate `.github/workflows/firebase-hosting-live.yml` publishes only to the Resolve AI live Hosting site at `https://resolveai-4cb8b.web.app/`, never to the portfolio. It runs only from `main` in `OnlyGDev/ai-agent-resolve-ai`, and only once the live switch and both exact Firebase target IDs are set. PRs cannot initiate this job.
+
+1. Create the GitHub environment `firebase-live` and add the dedicated Resolve AI JSON deployment credential as the environment secret `FIREBASE_LIVE_SERVICE_ACCOUNT`. Configure an approval or restrict its branch where available.
+2. Keep `RESOLVE_AI_FIREBASE_LIVE` unset until deliberately publishing. To enable, set the repo variable `RESOLVE_AI_FIREBASE_LIVE=true`. Verify the existing two target IDs both equal `resolveai-4cb8b`.
+3. Merge the live workflow into `main`. If it is already merged, select **Firebase frontend live → Run workflow** on `main`. Verify both jobs succeed and open the default HTTPS Hosting URL. Thereafter, a push or merge changing frontend paths can publish automatically after checks pass. Backend-only changes do not trigger it.
+4. Until the split-origin implementation and HTTPS API are ready, the live release is a frontend-only deployment test: the API-backed catalog, accounts, and live chat will not work. Do not market it as a working hosted store yet. The production build excludes the staff dashboard. Turn off the switch to stop future automated publishing without removing the last release.
+
+## 6. Manual preview and live release
 
 From `frontend/`, after the code and configuration above are in place:
 
