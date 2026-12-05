@@ -93,6 +93,8 @@ npm run build
 
 ## Production
 
+Start with [VPS server setup](docs/VPS_SERVER_SETUP.md) for Django, then [Firebase frontend deployment](docs/FIREBASE_FRONTEND_DEPLOYMENT.md) and [Domain and HTTPS setup](docs/DOMAIN_AND_HTTPS_SETUP.md).
+
 The Vite proxy and Django development server are local development tools.
 Production needs static frontend hosting, an application server, PostgreSQL, HTTPS,
 a secure secret, `DJANGO_DEBUG=False` and explicit allowed hosts.
