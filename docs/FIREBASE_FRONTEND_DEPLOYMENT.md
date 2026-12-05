@@ -110,3 +110,8 @@ catalog rollout does not open customer account, checkout, or chat routes.
 The demo products live in PostgreSQL. The homepage loads all pages of the
 featured product list, preserving filters, rather than assuming a single
 25-row response.
+
+Guests see that a Studio Shop account is required for live support. **Sign in
+to chat** links to the supported storefront login; **Try a sample chat** stays
+separate and doesn't save a conversation. On the default Firebase URLs, the
+support panel doesn't request live conversations from the API.
