@@ -49,3 +49,14 @@ Check locally: open the homepage, verify all seven photos on desktop and mobile,
 Verified: all five frontend tests, lint, and production build passed. Headless Chrome at 1440px and 375px verified all seven local photos, the shop CTA, product preview, search, and the support launcher.
 
 Visual refinement: the hero and microphone detail now come from the same warm, daylight-lit studio shoot, paired with a ring-light photo in similar tones. The photo strips retain more vertical room for the stands and gear.
+
+### Backend demo catalog photos
+
+The 50-product deployment also uses representative real photos from
+[Pexels](https://www.pexels.com/license/) and [Unsplash](https://unsplash.com/license).
+See [the image source and product manifest](../../backend/catalog/demo/photo_manifest.json).
+Similar products share photos; these are not exact SKU images or listings for
+real items. The product-to-photo mapping lives on Django Product records.
+Files are self-hosted JPEG photos in inert SVG containers to match the existing
+catalog URL validator and allow static delivery without third-party requests.
+Leave the original illustrations in place for existing order snapshots.
