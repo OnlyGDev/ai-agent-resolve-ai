@@ -1,6 +1,7 @@
 Django>=5.2,<5.3
 djangorestframework
 django-environ
+django-cors-headers==4.9.0
 psycopg[binary]
 channels==4.3.2
 uvicorn==0.55.0

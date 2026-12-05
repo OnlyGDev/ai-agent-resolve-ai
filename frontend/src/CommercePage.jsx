@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { accountRequest } from './accountApi.js'
+import { apiAssetUrl } from './apiEndpoints.js'
 import { readPendingOrder, removePurchased, setBagQuantity, useBag, writePendingOrder } from './cartStore.js'
 import './commerce.css'
 import AccountShell from './AccountShell.jsx'
@@ -43,7 +44,7 @@ function ItemsTable({ items, products, editable }) {
       const product = products.get(line.slug)
       const name = product?.name ?? line.slug
       return <li key={line.slug}>
-        {product && <img src={product.image_url} width="86" height="62" alt=""/>}
+        {product && <img src={apiAssetUrl(product.image_url)} width="86" height="62" alt=""/>}
         <div className="commerce-line-name"><strong>{name}</strong><span>{product?.available ? amount(product.price_minor) + ' each' : 'Unavailable'}</span></div>
         <div className="commerce-line-quantity">
           {editable ? <><label>Qty <select aria-label={'Quantity for ' + name} value={line.quantity} onChange={(event) => setBagQuantity(line.slug, Number(event.target.value))}>
@@ -198,7 +199,7 @@ function ConfirmationPage({id}) {
         <p>No payment was taken and nothing will be shipped.</p>
         <p className="commerce-reference"><strong>Order reference:</strong> {order.id}</p>
         <p><strong>Demo shipping address:</strong> {addressText(order.address)}</p>
-        <ul className="commerce-lines" aria-label="Ordered items">{order.items.map((item,index) => <li key={index}><img src={item.image_url} width="86" height="62" alt=""/><strong>{item.name}</strong><span>Qty {item.quantity}</span><strong>{amount(item.unit_price_minor * item.quantity)}</strong></li>)}</ul>
+        <ul className="commerce-lines" aria-label="Ordered items">{order.items.map((item,index) => <li key={index}><img src={apiAssetUrl(item.image_url)} width="86" height="62" alt=""/><strong>{item.name}</strong><span>Qty {item.quantity}</span><strong>{amount(item.unit_price_minor * item.quantity)}</strong></li>)}</ul>
         <Totals total={order.total_minor} shipping={order.shipping_minor}/>
         <div className="account-actions tracking-footer"><a href="/" className="account-submit commerce-primary">Continue shopping</a><a href="/account/orders">My orders</a><a href={'/account/orders/' + order.id + '/tracking'}>Track order</a><button type="button" className="account-secondary" aria-haspopup="dialog" onClick={() => openSupport({ id: order.id })}>Get help with this order</button></div>
       </>}
