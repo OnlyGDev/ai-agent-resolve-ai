@@ -98,3 +98,15 @@ firebase deploy --only hosting --project "$FIREBASE_PROJECT_ID"
 ```
 
 Recheck the custom hostname after release. If a frontend rollout needs reverting, use Firebase Hosting’s release history; VPS or database rollback is a separate change.
+
+### Public demo catalog
+
+The default Firebase URL and the custom storefront domain can browse the VPS
+catalog without signing in. Nginx serves only GET/HEAD for the public product
+and category lists and demo catalog illustrations, and allows cross-origin
+catalog reads from those two storefront origins without credentials. This
+catalog rollout does not open customer account, checkout, or chat routes.
+
+The demo products live in PostgreSQL. The homepage loads all pages of the
+featured product list, preserving filters, rather than assuming a single
+25-row response.
