@@ -11,6 +11,7 @@ export async function fetchCatalogList(path, signal, fetcher = fetch) {
     // Build every request from the configured API and original filters.
     const response = await fetcher(apiUrl(pathname + '?' + params), {
       signal,
+      credentials: 'omit',
       cache: 'no-store',
       headers: { Accept: 'application/json' },
     })

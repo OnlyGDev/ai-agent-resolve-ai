@@ -119,3 +119,13 @@ support panel doesn't request live conversations from the API.
 The storefront header shows **Sign in** to guests and **My account** when the
 customer session is active. On the Firebase fallback hosts, it links to the
 custom storefront login without calling the session endpoint.
+
+### Bag price lookups
+
+The storefront and bag read product data without session cookies, including
+when a bag lookup filters by multiple product slugs. Account and checkout
+requests keep their separate authenticated request handling. The production
+proxy can temporarily support older bag bundles on allowed origins only for
+product slug queries; it strips cookies and authorization before forwarding
+those public reads. Remove that compatibility rule after the new bundle is
+live.
