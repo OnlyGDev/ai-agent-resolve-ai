@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { addToBag, useBag } from './cartStore.js'
 import './storefront.css'
-import { apiAssetUrl, apiUrl } from './apiEndpoints.js'
+import { apiAssetUrl } from './apiEndpoints.js'
+import { fetchCatalogList } from './catalogApi.js'
 import { useSupportLauncher } from './supportLauncherContext.js'
 
 const policies = [
@@ -9,14 +10,6 @@ const policies = [
   ['Returns', 'Explore the returns flow in a later milestone. No returns or refunds are processed here.'],
 ]
 const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })
-
-async function fetchList(path, signal) {
-  const response = await fetch(apiUrl(path), { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
-  if (!response.ok) throw new Error('Catalog unavailable')
-  const data = await response.json()
-  if (!Array.isArray(data.results)) throw new Error('Invalid catalog response')
-  return data.results
-}
 
 const studioProductPhotos = { lamp: 'lamp', mug: 'mug', mat: 'mat', tray: 'tray' }
 const studioPhoto = (name) => import.meta.env.BASE_URL + 'studio-photos/' + name + '.jpg'
@@ -35,8 +28,8 @@ export default function Storefront() {
     const controller = new AbortController()
     const timeout = setTimeout(() => { controller.abort(); setCatalogState('error') }, 8000)
     Promise.all([
-      fetchList('/api/products/?featured=true', controller.signal),
-      fetchList('/api/categories/', controller.signal),
+      fetchCatalogList('/api/products/?featured=true', controller.signal),
+      fetchCatalogList('/api/categories/', controller.signal),
     ]).then(([productRows, categoryRows]) => {
       if (controller.signal.aborted) return
       setProducts(productRows)
