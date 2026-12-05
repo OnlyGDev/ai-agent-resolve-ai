@@ -120,10 +120,17 @@ The storefront header shows **Sign in** to guests and **My account** when the
 customer session is active. On the Firebase fallback hosts, it links to the
 custom storefront login without calling the session endpoint.
 
-### Support ticket draft preview
 
-On the custom storefront, signed-in customers can review a draft for their own
-conversation. The public proxy permits reading the draft but rejects
-submission, so no ticket is created or sent to Zoho. It returns
-`X-ResolveAI-Ticket-Mode: draft-only` so the React form hides its Submit
-button. The browse-only Firebase hosts still cannot use live support.
+### Local support tickets
+
+On the custom storefront, signed-in customers can review and submit a ticket
+for their own conversation. Django saves it in PostgreSQL, closes the chat
+without a rating, and shows the ticket in **Open tickets**. Repeating the
+same confirmed request does not create a duplicate. Zoho Desk sync is
+disabled: these tickets stay in Studio Shop.
+
+The proxy restricts this route to the custom storefront, limits ticket
+writes, and leaves CSRF and ownership checks in Django. If switched back to
+draft-only mode, keep POST blocked and send the
+`X-ResolveAI-Ticket-Mode: draft-only` response header to hide the form's
+Submit button. The default Firebase hosts remain browse-only.
