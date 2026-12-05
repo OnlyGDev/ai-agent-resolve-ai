@@ -119,3 +119,11 @@ support panel doesn't request live conversations from the API.
 The storefront header shows **Sign in** to guests and **My account** when the
 customer session is active. On the Firebase fallback hosts, it links to the
 custom storefront login without calling the session endpoint.
+
+### Support ticket draft preview
+
+On the custom storefront, signed-in customers can review a draft for their own
+conversation. The public proxy permits reading the draft but rejects
+submission, so no ticket is created or sent to Zoho. It returns
+`X-ResolveAI-Ticket-Mode: draft-only` so the React form hides its Submit
+button. The browse-only Firebase hosts still cannot use live support.

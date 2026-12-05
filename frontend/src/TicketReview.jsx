@@ -7,6 +7,7 @@ export default function TicketReview({ conversationId, onBack, onSubmitted, onTi
   const [categories, setCategories] = useState([])
   const [ticket, setTicket] = useState(null)
   const [zoho, setZoho] = useState(false)
+  const [canSubmit, setCanSubmit] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -16,7 +17,12 @@ export default function TicketReview({ conversationId, onBack, onSubmitted, onTi
   useEffect(() => { heading.current?.focus() }, [])
   useEffect(() => {
     const ctrl = new AbortController()
-    accountRequest(target, { signal: ctrl.signal }).then((payload) => {
+    accountRequest(target, {
+      signal: ctrl.signal,
+      onResponse: (response) => {
+        if (!ctrl.signal.aborted) setCanSubmit(response.headers.get('X-ResolveAI-Ticket-Mode') !== 'draft-only')
+      },
+    }).then((payload) => {
       if (ctrl.signal.aborted) return
       if (payload.ticket) setTicket(payload.ticket)
       else {
@@ -32,7 +38,7 @@ export default function TicketReview({ conversationId, onBack, onSubmitted, onTi
 
   async function submit(event) {
     event.preventDefault()
-    if (posting.current || !draft?.summary.trim() || !draft.subject.trim()) return
+    if (!canSubmit || posting.current || !draft?.summary.trim() || !draft.subject.trim()) return
     // Generate a key on the first deliberate click. Retrying the same review
     // after a disconnect cannot file the same issue twice.
     keyRef.current ??= crypto.randomUUID()
@@ -67,8 +73,8 @@ export default function TicketReview({ conversationId, onBack, onSubmitted, onTi
       {ticket.sync_state === 'synced' ? <p>Sent to Zoho Desk.</p> : ['queued', 'sending'].includes(ticket.sync_state) ? <p>Queued for Zoho Desk.</p> : ['failed', 'uncertain'].includes(ticket.sync_state) ? <p>The ticket is safe here. Its Zoho sync needs attention.</p> : null}
       <button type="button" className="sa-outline" onClick={onTickets}>View tickets</button>
     </div> : <>
-      <p className="sa-section-copy">Edit these details before you submit. Nothing has been filed yet. Submitting ends this chat.</p>
-      {zoho && <p className="sa-section-copy">Submitting sends these details and your account contact information to Studio Shop’s support team in Zoho Desk. It does not send the whole chat.</p>}
+      <p className="sa-section-copy">{canSubmit ? 'Edit these details before you submit. Nothing has been filed yet. Submitting ends this chat.' : 'This is a draft preview. Ticket submission is off, and nothing will be sent.'}</p>
+      {canSubmit && zoho && <p className="sa-section-copy">Submitting sends these details and your account contact information to Studio Shop’s support team in Zoho Desk. It does not send the whole chat.</p>}
       {error && <p role="alert" className="sa-ticket-error">{error}</p>}
       {draft ? <form className="sa-ticket-form" onSubmit={submit}>
         <label>Subject<input name="subject" value={draft.subject} onChange={change} maxLength={160} required disabled={busy}/></label>
@@ -77,7 +83,7 @@ export default function TicketReview({ conversationId, onBack, onSubmitted, onTi
         </select></label>
         <label>What happened?<textarea name="summary" value={draft.summary} onChange={change} rows={5} maxLength={1500} required disabled={busy}/></label>
         <p className="sa-caption">Don’t include passwords, verification codes, or payment details.</p>
-        <button type="submit" className="sa-primary" disabled={busy || !draft.subject.trim() || !draft.summary.trim()}>{busy ? 'Submitting…' : 'Submit ticket'}</button>
+        {canSubmit && <button type="submit" className="sa-primary" disabled={busy || !draft.subject.trim() || !draft.summary.trim()}>{busy ? 'Submitting…' : 'Submit ticket'}</button>}
       </form> : error ? <button type="button" className="sa-outline" onClick={() => { setError(''); setAttempt(attempt+1) }}>Try again</button>
         : <p role="status">Preparing the draft…</p>}
     </>}

@@ -1,6 +1,6 @@
 import { apiCredentials, apiUrl } from './apiEndpoints.js'
 
-export async function accountRequest(path, { method = 'GET', data, signal, extraHeaders } = {}) {
+export async function accountRequest(path, { method = 'GET', data, signal, extraHeaders, onResponse } = {}) {
   const headers = { Accept: 'application/json', ...extraHeaders }
   if (method !== 'GET') {
     const csrf = await fetch(apiUrl('/api/auth/csrf/'), { credentials: apiCredentials, cache: 'no-store', signal })
@@ -19,6 +19,7 @@ export async function accountRequest(path, { method = 'GET', data, signal, extra
     error.status = response.status
     throw error
   }
+  onResponse?.(response)
   return payload
 }
 
