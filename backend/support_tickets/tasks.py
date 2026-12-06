@@ -47,6 +47,8 @@ def deliver_clickup_resolution(self, task_id):
         config = resolution.load_config()
     except zoho.SyncFailure:
         return
+    if not config.allows_task(task_id):
+        return
     scope = ClickUpHandoff.objects.filter(
         destination=config.bridge.destination, state=HandoffState.COMPLETE, clickup_task_id=task_id,
         source_created_at__gte=config.start_at,

@@ -95,6 +95,8 @@ ticket/department match can proceed.
 The worker sends one in-ticket reply to the verified customer from the
 approved Zoho support address `ZOHO_RESOLUTION_FROM_EMAIL`. An optional
 `RESOLUTION_ONLY_RECIPIENT` limits a staged trial to one approved inbox.
+Set `RESOLUTION_ONLY_TASK_ID` as well to restrict a one-ticket test before
+any webhook can enqueue other linked tasks.
 Only after Zoho reports `SUCCESS` for the exact reply does it switch the
 ticket to `ZOHO_RESOLUTION_CLOSED_STATUS`. Pending mail is checked again,
 not resent. A failed or unknown result keeps the ticket open for review.

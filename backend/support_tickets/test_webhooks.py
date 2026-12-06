@@ -1,3 +1,4 @@
+from dataclasses import replace
 import hashlib
 import hmac
 import json
@@ -63,6 +64,11 @@ class ClickUpWebhookTests(TestCase):
         self.assertEqual(self.post({**self.payload,"task_id":"unlinked"}).status_code,204)
         self.row.source_created_at=self.conf.start_at-timedelta(seconds=1)
         self.row.save(update_fields=["source_created_at"])
+        self.assertEqual(self.post().status_code,204)
+        self.publish.assert_not_called()
+
+    def test_single_task_allowlist_ignores_other_linked_tasks(self):
+        self.conf_mock.return_value = replace(self.conf, only_task_id="approvedTest", only_recipient="owner@example.com")
         self.assertEqual(self.post().status_code,204)
         self.publish.assert_not_called()
 

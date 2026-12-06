@@ -78,7 +78,8 @@ def clickup_resolution_webhook(request):
     except SyncFailure:
         return HttpResponse(status=503)
     task_id = payload.get("task_id")
-    if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id) or not is_close_event(payload, config):
+    if (not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id)
+            or not config.allows_task(task_id) or not is_close_event(payload, config)):
         return HttpResponse(status=204)
     linked = ClickUpHandoff.objects.filter(
         destination=config.bridge.destination, state=HandoffState.COMPLETE, clickup_task_id=task_id,

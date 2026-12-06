@@ -32,6 +32,10 @@ class ResolutionConfig:
     closed_status: str
     sender: str
     only_recipient: str = ""
+    only_task_id: str = ""
+
+    def allows_task(self, task_id):
+        return not self.only_task_id or task_id == self.only_task_id
 
 
 def load_config():
@@ -42,10 +46,12 @@ def load_config():
     closed = settings.ZOHO_RESOLUTION_CLOSED_STATUS.strip()
     sender = email_address(settings.ZOHO_RESOLUTION_FROM_EMAIL.strip())
     only = settings.RESOLUTION_ONLY_RECIPIENT.strip()
+    task_id = settings.RESOLUTION_ONLY_TASK_ID.strip()
     if (not started or not status or not closed or not sender or len(status) > 100 or len(closed) > 120
-            or (only and not email_address(only))):
+            or (only and not email_address(only))
+            or (task_id and (not only or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", task_id)))):
         raise SyncFailure("invalid_resolution_configuration")
-    return ResolutionConfig(clickup.config(), started, status, closed, sender, only)
+    return ResolutionConfig(clickup.config(), started, status, closed, sender, only, task_id)
 
 
 def fetch_task(bridge, task_id):
@@ -132,6 +138,9 @@ def close_ticket(config, token, ticket_id, closed_status):
 
 
 def reserve(config, task_id=None, *, bypass_initial_interval=False):
+    if task_id and not config.allows_task(task_id):
+        return None
+    task_id = task_id or config.only_task_id
     now = timezone.now()
     with transaction.atomic():
         rows = ClickUpHandoff.objects.select_for_update(skip_locked=True).filter(
