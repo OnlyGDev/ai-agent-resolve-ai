@@ -18,7 +18,7 @@ DESK = DeskConfig("10", "20", "client", "secret", "refresh")
 BRIDGE = Bridge(DESK, "30", "test-only", None)
 CONF = flow.ResolutionConfig(BRIDGE, timezone.now() - timedelta(hours=1), "closed", "Closed", "support@example.com")
 DONE = {"id": "task1", "list": {"id": "30"}, "status": {"status": "Closed", "type": "closed"}}
-OPEN = {"id": "101", "departmentId": "20", "status": "Open", "statusType": "Open", "email": "customer@example.com"}
+OPEN = {"id": "101", "departmentId": "20", "status": "Open", "statusType": "Open", "email": None, "contact": {"email": "customer@example.com"}}
 
 
 class ResolutionTests(TestCase):
@@ -59,6 +59,7 @@ class ResolutionTests(TestCase):
         self.assertEqual([c[0] for c in order.mock_calls], ["reply", "close"])
         self.assertIsNone(self.again())
         self.reply.assert_called_once()
+        self.ticket.assert_called_once_with(DESK, "101", token="access", include_contact=True)
         self.close.assert_called_once_with(DESK, "access", "101", "Closed")
         local.refresh_from_db()
         self.assertEqual(local.status, TicketStatus.CLOSED)
@@ -115,7 +116,7 @@ class ResolutionTests(TestCase):
         self.fetch_task.return_value = {**DONE, "status": {"status": "Cancelled", "type": "closed"}}
         self.assertEqual(self.again(), ResolutionState.WAITING)
         self.fetch_task.return_value = DONE
-        self.ticket.return_value = {**OPEN, "email": "demo@example.test"}
+        self.ticket.return_value = {**OPEN, "contact": {"email": "demo@example.test"}}
         self.assertEqual(self.again(), ResolutionState.BLOCKED)
         self.reply.assert_not_called()
         self.close.assert_not_called()

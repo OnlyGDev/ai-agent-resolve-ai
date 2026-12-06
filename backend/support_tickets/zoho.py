@@ -111,11 +111,12 @@ def post_ticket(config, ticket):
     return remote_id, number if number.isdigit() else ""
 
 
-def read_ticket(config, remote_id, *, token=None):
+def read_ticket(config, remote_id, *, token=None, include_contact=False):
     if not remote_id.isdigit() or len(remote_id) > 64:
         raise SyncFailure("invalid_zoho_id")
     token = token if token is not None else access_token(config)
-    return _json(Request(DESK_ROOT + "/tickets/" + remote_id,
+    suffix = "?include=contacts" if include_contact else ""
+    return _json(Request(DESK_ROOT + "/tickets/" + remote_id + suffix,
                          headers={"Authorization": "Zoho-oauthtoken " + token, "orgId": config.org,
                                   "Accept": "application/json"}), "read")
 

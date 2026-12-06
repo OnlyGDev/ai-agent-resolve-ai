@@ -197,7 +197,7 @@ def run_once(config, task_id=None, *, bypass_initial_interval=False):
 
         desk = config.bridge.desk
         token = zoho.access_token(desk)
-        record = zoho.read_ticket(desk, row.zoho_id, token=token)
+        record = zoho.read_ticket(desk, row.zoho_id, token=token, include_contact=True)
         if (str(record.get("id")) != row.zoho_id or str(record.get("departmentId")) != desk.department
                 or record.get("isSpam") is True):
             change(row, state, ResolutionState.BLOCKED, error="unmatched_or_spam_zoho_ticket")
