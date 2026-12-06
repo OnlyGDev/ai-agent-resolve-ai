@@ -8,3 +8,8 @@ export function isStaffNavigation(event, link, currentHref) {
   return next.origin === current.origin && !next.hash &&
     /^\/staff(?:\/|$)/.test(next.pathname)
 }
+
+// This is a display gate, not authorization. Django enforces administrator access.
+export function canShowStaffWorkspace(isDevelopment, pageOrigin) {
+  return isDevelopment || pageOrigin === 'https://resolveai.onlyg.dev'
+}

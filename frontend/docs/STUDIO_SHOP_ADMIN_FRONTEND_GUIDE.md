@@ -77,3 +77,12 @@ first visit follows the device preference. An explicit choice is saved for
 the current browser and applies only to the staff workspace, including the
 assistant and detail panels. It does not change the storefront, customer
 accounts, or public Help Center.
+
+## Live staff workspace
+
+The production build exposes the sign-in screen at
+https://resolveai.onlyg.dev/staff/ only. The default Firebase preview remains
+browse-only. Set STAFF_OPERATIONS_ENABLED=true on the VPS and route only the
+staff API methods through Nginx for the custom storefront origin. Django
+requires an active superuser for all staff data and preserves the CSRF guard
+on staff sign-in and assistant requests. The browser gate is not authorization.

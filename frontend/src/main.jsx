@@ -5,11 +5,12 @@ import Storefront from './Storefront.jsx'
 import AccountPage from './AccountPage.jsx'
 import CommercePage from './CommercePage.jsx'
 import { SupportLauncherProvider } from './SupportLauncher.jsx'
+import { canShowStaffWorkspace } from './staff/staffNavigation.js'
 
 const path = window.location.pathname.replace(/\/$/, '')
-// Restrict this workspace to local builds until the production rollout is approved.
+// The public Firebase preview stays browse-only. Django authorizes every staff request.
 const isStaff = /^\/staff(?:\/|$)/.test(path)
-const StaffPreview = import.meta.env.DEV && isStaff
+const StaffPreview = isStaff && canShowStaffWorkspace(import.meta.env.DEV, window.location.origin)
   ? lazy(() => import('./staff/OperationsDashboard.jsx'))
   : null
 const trackingId = path.match(/^\/account\/orders\/([a-f0-9-]{36})\/tracking$/)?.[1]
