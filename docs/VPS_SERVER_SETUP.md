@@ -168,3 +168,26 @@ After an intentional static-asset update, run `collectstatic` as `ubuntu`, then 
 ## 5. Handoff to the domain guide
 
 Verify the private health endpoint and database-backed catalog, and record the release commit. Then use [Domain and HTTPS setup](DOMAIN_AND_HTTPS_SETUP.md) for the public hostname, Nginx routing, and Let's Encrypt. Keep [Sentry](SENTRY_MONITORING_PLAN.md) optional and test with a synthetic event. Before upgrades, take a tested backup and check migration compatibility before rolling back an app release.
+
+
+## Celery on the VPS
+
+Run Redis through Ubuntu's `redis-server` service, bound only to loopback.
+Use `redis://127.0.0.1:6379/8` for the dedicated Resolve AI support queue.
+Never open Redis or PostgreSQL to the public internet.
+
+Supervisor should run a separate `resolve-ai-celery` program, as `ubuntu`,
+from `/home/ubuntu/projects/resolve-ai/backend`:
+
+```sh
+.venv/bin/python -m celery -A config.celery:app worker --pool=solo \\
+  --concurrency=1 -Q resolve_ai_support -n resolve-ai-support@%h
+```
+
+Set `SUPPORT_TICKET_CELERY_ENABLED=true` and `CELERY_BROKER_URL` in the
+private VPS environment. Keep `ZOHO_DESK_ENABLED` and `CLICKUP_ENABLED`
+at their separately approved settings; installing the queue does not
+authorize live external routing, replay old records, or install a webhook.
+Apply the migration and collect static files before restarting the web
+service. Verify Redis PING, Supervisor status, the worker's Celery ping,
+and the public HTTPS health route. Back up the database before migrating.
