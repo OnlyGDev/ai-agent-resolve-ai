@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { addToBag, useBag } from './cartStore.js'
 import './storefront.css'
-import { apiAssetUrl } from './apiEndpoints.js'
+import { apiAssetUrl, apiUrl } from './apiEndpoints.js'
 import { fetchCatalogList } from './catalogApi.js'
 import { useSupportLauncher } from './supportLauncherContext.js'
 
@@ -108,7 +108,7 @@ export default function Storefront() {
       <section className="sf-policies" aria-label="Store information">{policies.map(([title, detail]) => <button type="button" key={title} onClick={() => openPreview(title, detail)}>{title} <span aria-hidden="true">↗</span></button>)}<button type="button" aria-haspopup="dialog" onClick={openHelp}>Order help <span aria-hidden="true">↗</span></button></section>
       <section id="help" className="sf-help" aria-labelledby="help-title"><div><p className="sf-kicker">HERE TO HELP</p><h2 id="help-title">Need a hand with an order?</h2><p>See how shoppers will find delivery answers, ask about returns, or reach support.</p></div><button type="button" className="sf-primary" aria-haspopup="dialog" onClick={openHelp}>Explore support <span aria-hidden="true">↗</span></button></section>
     </main>
-    <footer className="sf-wrap sf-footer"><span><strong>Studio Shop</strong> · A Resolve AI prototype</span><a href="#products">Shop</a><a href="#help">Help</a><button className="sf-text-button" type="button" onClick={() => openPreview('Studio Shop', 'All products and prices are sample data. Demo orders are simulated. No payments or shipments are made.')}>About this demo</button></footer>
+    <footer className="sf-wrap sf-footer"><span><strong>Studio Shop</strong> · A Resolve AI prototype</span><a href="#products">Shop</a><a href="#help">Help</a><a href={apiUrl('/api/support/help/')}>Help Center</a><button className="sf-text-button" type="button" onClick={() => openPreview('Studio Shop', 'All products and prices are sample data. Demo orders are simulated. No payments or shipments are made.')}>About this demo</button></footer>
     <dialog className="sf-dialog" ref={dialog} aria-labelledby="preview-title">
       <form method="dialog"><button type="submit" className="sf-close" aria-label="Close preview">×</button></form>
       {preview && <><p className="sf-kicker">DEMO PREVIEW</p><h2 id="preview-title">{preview.title}</h2>{preview.item && <ProductArt item={preview.item} preview/>}<p>{preview.detail}</p>{preview.item && <><small className="sf-photo-note">Photo for illustration</small><strong>{price.format(preview.item.price_minor / 100)}</strong><button className="sf-product-action" type="button" disabled={!preview.item.available} onClick={() => setPreviewNotice(addToBag(preview.item.slug))}>Add to bag</button>{previewNotice && <p role="status">{previewNotice} <a href="/cart">View bag</a></p>}</>}</>}

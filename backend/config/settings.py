@@ -56,9 +56,17 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 SUPPORT_CHAT_AI_ENABLED = env.bool("SUPPORT_CHAT_AI_ENABLED", default=False)
+SUPPORT_CHAT_GROUNDED_HELP = env.bool("SUPPORT_CHAT_GROUNDED_HELP", default=False)
+STAFF_OPERATIONS_ENABLED = env.bool("STAFF_OPERATIONS_ENABLED", default=DEBUG)
+STAFF_OPERATIONS_TIME_ZONE = env("STAFF_OPERATIONS_TIME_ZONE", default="Africa/Lagos")
+STAFF_ZOHO_TICKET_URL_TEMPLATE = env("STAFF_ZOHO_TICKET_URL_TEMPLATE", default="")
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
 OPENAI_MODEL = env("OPENAI_MODEL", default="gpt-6-luna")
 ZOHO_DESK_ENABLED = env.bool("ZOHO_DESK_ENABLED", default=False)
+CLICKUP_ENABLED = env.bool("CLICKUP_ENABLED", default=False)
+CLICKUP_API_TOKEN = env("CLICKUP_API_TOKEN", default="")
+CLICKUP_LIST_ID = env("CLICKUP_LIST_ID", default="")
+CLICKUP_ZOHO_START_AT = env("CLICKUP_ZOHO_START_AT", default="")
 ZOHO_DESK_ACCOUNTS_URL = env("ZOHO_DESK_ACCOUNTS_URL", default="")
 ZOHO_DESK_API_BASE_URL = env("ZOHO_DESK_API_BASE_URL", default="")
 ZOHO_DESK_ORG_ID = env("ZOHO_DESK_ORG_ID", default="")

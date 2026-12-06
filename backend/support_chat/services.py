@@ -1,11 +1,14 @@
 from datetime import timedelta
 from uuid import uuid4
 
+from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from .customer_help import TICKET_FALLBACK, prioritizes_public_help, retrieve_help
+from .grounded_help import answer_grounded_help
 from .models import ChatConversation, ChatMessage, ChatRole, FeedbackState, ReplyState
 from .provider import ReplyUnavailable, generate_reply
 from .order_help import answer_order_question
@@ -117,19 +120,32 @@ def process_turn(chat_id, customer_id, **kwargs):
     # Build a small recent conversation window. Exclude failed/unanswered older
     # prompts, account metadata, order payloads, API keys, and the greeting.
     current = ChatMessage.objects.get(pk=message_id)
-    order_answer = answer_order_question(current.conversation, current)
-    recent = list(ChatMessage.objects.filter(conversation_id=chat_id, sequence__gt=1, sequence__lt=current.sequence, is_order_lookup=False)
-                  .order_by("-sequence").values_list("role", "text", "generation_state")[:12])
-    messages = [{"role": "user" if role == ChatRole.CUSTOMER else "assistant", "content": text[:650]}
-                for role, text, state in reversed(recent) if role == ChatRole.ASSISTANT or state == ReplyState.COMPLETED]
-    messages.append({"role": "user", "content": current.text})
-    # Never hold a database lock while calling OpenAI.
+    section, help_question = retrieve_help(current.text)
+    # General troubleshooting has a public source even if the wording mentions
+    # an order. Ordinary status requests still use the customer-owned record.
+    order_answer = None
+    if not prioritizes_public_help(section, current.text):
+        order_answer = answer_order_question(current.conversation, current)
+    # Never hold a database lock while calling a provider.
     answer = order_answer.text if order_answer else None
+    citations = []
     if not order_answer:
-        try:
-            answer = generate_reply(messages)
-        except ReplyUnavailable:
-            pass
+        if settings.SUPPORT_CHAT_GROUNDED_HELP:
+            answer, citations = answer_grounded_help(current.text, section)
+        elif section:
+            answer, citations = section.passage, [section.citation]
+        elif help_question:
+            answer = TICKET_FALLBACK
+        else:
+            recent = list(ChatMessage.objects.filter(conversation_id=chat_id, sequence__gt=1, sequence__lt=current.sequence, is_order_lookup=False)
+                          .order_by("-sequence").values_list("role", "text", "generation_state")[:12])
+            messages = [{"role": "user" if role == ChatRole.CUSTOMER else "assistant", "content": text[:650]}
+                        for role, text, state in reversed(recent) if role == ChatRole.ASSISTANT or state == ReplyState.COMPLETED]
+            messages.append({"role": "user", "content": current.text})
+            try:
+                answer = generate_reply(messages)
+            except ReplyUnavailable:
+                pass
     with transaction.atomic():
         chat = ChatConversation.objects.select_for_update().filter(pk=chat_id, customer_id=customer_id).first()
         if chat is None:
@@ -139,7 +155,8 @@ def process_turn(chat_id, customer_id, **kwargs):
             return  # A later recovery superseded this attempt.
         if answer:
             ChatMessage.objects.create(conversation=chat, role=ChatRole.ASSISTANT, sequence=_next_sequence(chat),
-                                       text=answer, reply_to=turn, is_order_lookup=order_answer is not None)
+                                       text=answer, reply_to=turn, is_order_lookup=order_answer is not None,
+                                       citations=citations)
         if order_answer and order_answer.order_id is not None:
             chat.order_id = order_answer.order_id
             chat.save(update_fields=["order", "updated_at"])

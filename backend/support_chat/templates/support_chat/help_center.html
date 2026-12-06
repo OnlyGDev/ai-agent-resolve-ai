@@ -1,0 +1,82 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if current %}{{ current.title }} | {% endif %}Studio Shop Help Center</title>
+  <link rel="stylesheet" href="{% static 'support_chat/help-center.css' %}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a class="brand" href="{% url 'support-help-center' %}">Studio Shop</a>
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span>Help Center</span>
+    </div>
+  </header>
+  <div class="frame layout">
+    <aside class="sidebar">
+      <nav aria-labelledby="article-nav-title">
+        <p class="eyebrow" id="article-nav-title">Browse articles</p>
+        <a class="sidebar-link" href="{% url 'support-help-center' %}"{% if not current %} aria-current="page"{% endif %}>Overview</a>
+        <ol>
+        {% for article in articles %}
+          <li><a class="sidebar-link" href="{% url 'support-help-article' article.slug %}"{% if article.slug == current.slug %} aria-current="page"{% endif %}><span class="nav-num" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>{{ article.title }}</a></li>
+        {% endfor %}
+        </ol>
+      </nav>
+    </aside>
+    <main id="main" tabindex="-1">
+      {% if current %}
+      <article>
+        <header class="page-intro">
+          <p class="eyebrow"><a href="{% url 'support-help-center' %}">Help Center</a> / Article</p>
+          <h1>{{ current.title }}</h1>
+          <p class="lede">{{ current.intro }}</p>
+        </header>
+        <nav class="contents" aria-label="On this page">
+          <h2>On this page</h2>
+          <ul>
+            {% for section in sections %}<li><a href="#{{ section.anchor }}">{{ section.section }}</a></li>{% endfor %}
+          </ul>
+        </nav>
+        {% for section in sections %}
+          <section class="doc-section" id="{{ section.anchor }}">
+            <h2>{{ section.section }}</h2>
+            <p class="summary">{{ section.passage }}</p>
+            {% for block in section.details %}
+              {% if block.kind == "heading" %}<h3>{{ block.text }}</h3>
+              {% elif block.kind == "steps" %}<ol>{% for item in block.items %}<li>{{ item }}</li>{% endfor %}</ol>
+              {% elif block.kind == "bullets" %}<ul>{% for item in block.items %}<li>{{ item }}</li>{% endfor %}</ul>
+              {% else %}<p>{{ block.text }}</p>{% endif %}
+            {% endfor %}
+          </section>
+        {% endfor %}
+      </article>
+      <nav class="pager" aria-label="Article navigation">
+        {% if previous %}<a rel="prev" href="{% url 'support-help-article' previous.slug %}"><span>← Previous article</span><strong>{{ previous.title }}</strong></a>{% endif %}
+        {% if following %}<a rel="next" href="{% url 'support-help-article' following.slug %}"><span>Next article →</span><strong>{{ following.title }}</strong></a>{% endif %}
+      </nav>
+      {% else %}
+      <header class="page-intro">
+        <p class="eyebrow">Studio Shop documentation</p>
+        <h1>How can we help?</h1>
+        <p class="lede">Find answers about returns, understand your order timeline, or get your studio gear set up.</p>
+      </header>
+      <div class="directory">
+        {% for article in articles %}
+        <a href="{% url 'support-help-article' article.slug %}" class="guide-card">
+          <span class="eyebrow">Guide {{ forloop.counter|stringformat:"02d" }} · {{ article.count }} sections</span>
+          <h2>{{ article.title }} <span aria-hidden="true">↗</span></h2>
+          <p>{{ article.intro }}</p>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <footer class="doc-footer">Studio Shop is a demo. Orders, deliveries, and returns are simulated.</footer>
+    </main>
+  </div>
+</body>
+</html>
