@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from core.admin import ReadOnlyRecordAdmin
 
-from .models import SupportTicket
+from .models import ClickUpHandoff, SupportTicket
 
 
 @admin.register(SupportTicket)
@@ -15,4 +15,14 @@ class SupportTicketAdmin(ReadOnlyRecordAdmin):
     ordering = ("-updated_at", "-id")
     fields = ("id", "reference", "subject", "summary", "status", "category", "customer", "order",
               "conversation", "zoho_sync_state", "zoho_ticket_id", "zoho_attempted_at", "zoho_error", "created_at", "updated_at")
+    readonly_fields = fields
+
+
+@admin.register(ClickUpHandoff)
+class ClickUpHandoffAdmin(ReadOnlyRecordAdmin):
+    list_display = ("zoho_id", "zoho_number", "state", "clickup_task_id", "updated_at")
+    list_filter = ("state",)
+    search_fields = ("=zoho_id", "=zoho_number", "=clickup_task_id")
+    fields = ("zoho_id", "zoho_number", "zoho_url", "source_created_at",
+              "state", "clickup_task_id", "clickup_task_url", "error", "updated_at")
     readonly_fields = fields

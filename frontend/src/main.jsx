@@ -7,10 +7,10 @@ import CommercePage from './CommercePage.jsx'
 import { SupportLauncherProvider } from './SupportLauncher.jsx'
 
 const path = window.location.pathname.replace(/\/$/, '')
-// The role switcher and fixtures are development-only, not staff authentication.
+// Restrict this workspace to local builds until the production rollout is approved.
 const isStaff = /^\/staff(?:\/|$)/.test(path)
 const StaffPreview = import.meta.env.DEV && isStaff
-  ? lazy(() => import('./staff/StaffDashboard.jsx'))
+  ? lazy(() => import('./staff/OperationsDashboard.jsx'))
   : null
 const trackingId = path.match(/^\/account\/orders\/([a-f0-9-]{36})\/tracking$/)?.[1]
 const accountPage = ['/login', '/signup', '/account', '/account/profile', '/account/addresses', '/account/orders', '/account/settings'].includes(path) || Boolean(trackingId)
@@ -22,10 +22,10 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     {isStaff ? (
       StaffPreview ? (
-        <Suspense fallback={<p role="status">Loading staff preview…</p>}>
+        <Suspense fallback={<p role="status">Loading staff workspace…</p>}>
           <StaffPreview />
         </Suspense>
-      ) : <main><h1>Staff preview unavailable</h1></main>
+      ) : <main><h1>Staff workspace unavailable</h1></main>
     ) : (
       <SupportLauncherProvider>{accountPage ? <AccountPage trackingId={trackingId} path={path === '/account' ? '/account/profile' : path} /> : commercePage ? <CommercePage path={path} orderId={orderId}/> : <Storefront />}</SupportLauncherProvider>
     )}

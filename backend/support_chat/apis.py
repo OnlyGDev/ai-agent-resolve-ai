@@ -51,7 +51,7 @@ def snapshot(chat):
     now = timezone.now()
     rows = list(chat.messages.order_by("-sequence").select_related("reply_to")[:101])
     return {"conversation": chat_summary(chat), "messages": [{
-        "id": str(m.pk), "role": m.role, "text": m.text,
+        "id": str(m.pk), "role": m.role, "text": m.text, "citations": m.citations,
         "state": ReplyState.FAILED if m.generation_state == ReplyState.PROCESSING and m.attempt_expires_at <= now else m.generation_state,
         "reply_to": str(m.reply_to_id) if m.reply_to_id else None,
         "offers_ticket": m.role == "assistant" and (

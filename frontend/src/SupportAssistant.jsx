@@ -1,3 +1,4 @@
+import { apiUrl } from './apiEndpoints.js'
 import { useBackdropDismiss } from './useBackdropDismiss.js'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -71,8 +72,11 @@ function SupportChat({ chat, onSend, onBack, onRetry, onReview, onFeedback, onNe
     </div>
     <div className="sa-transcript" ref={transcript} role="log" aria-label="Support conversation" tabIndex={0}>
       {!live && <div className="sa-message"><span>Resolve AI</span><p>{wave}{intro}</p></div>}
-      {chat.messages.map(({ id, role, reply_to, author, text, link, state }, index) => <div className={author === 'You' ? 'sa-message sa-customer' : 'sa-message'} key={id ?? index}>
+      {chat.messages.map(({ id, role, reply_to, author, text, link, state, citations = [] }, index) => <div className={author === 'You' ? 'sa-message sa-customer' : 'sa-message'} key={id ?? index}>
           <span>{author}</span><p>{live && role === 'assistant' && !reply_to ? wave : null}{text}</p>{link && <a href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>}
+          {role === 'assistant' && citations.filter(({ path, label }) => typeof label === 'string' && /^\/api\/support\/help\/[a-z-]+\/#[-a-z]+$/.test(path)).map(({ path, label }) => (
+            <a key={path} href={apiUrl(path)} target="_blank" rel="noopener noreferrer">Source: {label} <span aria-hidden="true">↗</span></a>
+          ))}
           {state === 'failed' && <p>Resolve AI couldn’t reply. {phase === 'active' && chat.lastTurn === id && <button type="button" className="sa-link-button" disabled={locked} onClick={() => onRetry(id)}>Retry reply</button>}</p>}
         </div>)}
         {working && <p role="status">Resolve AI is replying…</p>}

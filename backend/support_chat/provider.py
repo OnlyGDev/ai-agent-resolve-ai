@@ -49,20 +49,7 @@ def generate_reply(messages):
         "store": False,  # Django stores the transcript; this does not mean zero provider retention.
         "max_output_tokens": 450,
     }
-    # Fixed trusted destination, no redirects, no tool calls, and no provider
-    # response body sent to the browser or written to logs.
-    req = Request("https://api.openai.com/v1/responses", data=json.dumps(body).encode(), headers={
-        "Authorization": f"Bearer {settings.OPENAI_API_KEY}", "Content-Type": "application/json",
-    })
-    try:
-        with build_opener(NoRedirect()).open(req, timeout=12) as response:
-            payload = json.loads(response.read(256_000))
-    except HTTPError as exc:
-        logger.warning("Resolve AI provider returned HTTP %s.", exc.code)
-        raise ReplyUnavailable("OpenAI could not answer.") from None
-    except (TimeoutError, URLError, ValueError, OSError):
-        logger.warning("Resolve AI provider request failed.")
-        raise ReplyUnavailable("OpenAI could not answer.") from None
+    payload = request_openai("responses", body)
 
     if not isinstance(payload, dict) or payload.get("status") != "completed":
         raise ReplyUnavailable("OpenAI did not finish the reply.")
@@ -78,3 +65,26 @@ def generate_reply(messages):
     if not text:
         raise ReplyUnavailable("OpenAI returned an empty reply.")
     return text[:4000]
+
+
+def request_openai(endpoint, body, timeout=12):
+    if not settings.SUPPORT_CHAT_AI_ENABLED or not settings.OPENAI_API_KEY:
+        raise ReplyUnavailable("OpenAI chat is not configured.")
+    if endpoint not in {"responses", "embeddings"}:
+        raise ValueError("Unexpected provider endpoint.")
+    # Fixed trusted destination, no redirects, no tool calls, and no provider
+    # response body sent to the browser or written to logs.
+    req = Request("https://api.openai.com/v1/" + endpoint, data=json.dumps(body).encode(), headers={
+        "Authorization": f"Bearer {settings.OPENAI_API_KEY}", "Content-Type": "application/json",
+    })
+    try:
+        with build_opener(NoRedirect()).open(req, timeout=timeout) as response:
+            payload = json.loads(response.read(1_000_000))
+    except HTTPError as exc:
+        logger.warning("Resolve AI provider returned HTTP %s.", exc.code)
+        raise ReplyUnavailable("OpenAI could not answer.") from None
+    except (TimeoutError, URLError, ValueError, OSError):
+        logger.warning("Resolve AI provider request failed.")
+        raise ReplyUnavailable("OpenAI could not answer.") from None
+
+    return payload

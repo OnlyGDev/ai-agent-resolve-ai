@@ -51,6 +51,8 @@ def load_config():
 def _json(request, stage, *, writing=False):
     try:
         with build_opener(NoRedirect()).open(request, timeout=10) as response:
+            if stage == "clickup_source" and getattr(response, "status", None) == 204:
+                return {"data": []}
             data = json.loads(response.read(256_000))
     except HTTPError as exc:
         # Only definite upstream rejections can be safely retried after
@@ -116,3 +118,18 @@ def read_ticket(config, remote_id, *, token=None):
     return _json(Request(DESK_ROOT + "/tickets/" + remote_id,
                          headers={"Authorization": "Zoho-oauthtoken " + token, "orgId": config.org,
                                   "Accept": "application/json"}), "read")
+
+
+def read_ticket_page(config, token, *, offset, size):
+    query = urlencode({
+        "departmentId": config.department, "sortBy": "-createdTime",
+        "from": offset, "limit": size, "fields": "id,ticketNumber,departmentId,createdTime,webUrl",
+    })
+    request = Request(DESK_ROOT + "/tickets?" + query, headers={
+        "Authorization": "Zoho-oauthtoken " + token, "orgId": config.org, "Accept": "application/json",
+    })
+    payload = _json(request, "clickup_source")
+    rows = payload.get("data")
+    if not isinstance(rows, list) or len(rows) > size:
+        raise SyncFailure("clickup_source_invalid_page")
+    return rows

@@ -86,3 +86,33 @@ class SupportTicket(models.Model):
     def save(self, *args, **kwargs):
         self.clean()
         return super().save(*args, **kwargs)
+
+
+class HandoffState(models.TextChoices):
+    QUEUED = "queued", "Queued"
+    SENDING = "sending", "Delivery started"
+    COMPLETE = "complete", "Task linked"
+    FAILED = "failed", "Rejected by ClickUp"
+    UNCERTAIN = "uncertain", "Verify in ClickUp"
+
+
+class ClickUpHandoff(models.Model):
+    # Store identifiers only. No contact fields or customer text cross systems.
+    zoho_id = models.CharField(primary_key=True, max_length=64)
+    zoho_number = models.CharField(max_length=24, blank=True)
+    zoho_url = models.URLField(max_length=400, blank=True)
+    source_created_at = models.DateTimeField()
+    destination = models.CharField(max_length=64)
+    clickup_task_id = models.CharField(max_length=64, blank=True)
+    clickup_task_url = models.URLField(max_length=400, blank=True)
+    state = models.CharField(max_length=12, choices=HandoffState.choices, default=HandoffState.QUEUED)
+    error = models.CharField(max_length=64, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=("destination", "state", "source_created_at"), name="clickup_handoff_queue")]
+
+
+class ClickUpPollCheckpoint(models.Model):
+    stream = models.CharField(primary_key=True, max_length=64)
+    checked_through = models.DateTimeField()

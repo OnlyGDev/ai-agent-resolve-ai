@@ -63,6 +63,7 @@ class ChatMessage(models.Model):
     role = models.CharField(max_length=12, choices=ChatRole.choices)
     text = models.TextField(max_length=4000)
     is_order_lookup = models.BooleanField(default=False)
+    citations = models.JSONField(default=list, blank=True)
     sequence = models.PositiveIntegerField()
     client_message_id = models.UUIDField(null=True, blank=True)
     reply_to = models.OneToOneField("self", on_delete=models.CASCADE, null=True, blank=True, related_name="assistant_reply")
