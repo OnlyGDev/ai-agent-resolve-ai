@@ -12,10 +12,11 @@ def sync_one(config, ticket_id=None):
     now = timezone.now()
     # If the worker died after a POST, we don't know whether it succeeded.
     # Never automatically re-send rows left in that state.
-    SupportTicket.objects.filter(zoho_sync_state=ZohoSyncState.SENDING,
-                                 zoho_attempted_at__lt=now - timedelta(minutes=2)).update(
-        zoho_sync_state=ZohoSyncState.UNCERTAIN, zoho_error="worker_interrupted",
-    )
+    stale = SupportTicket.objects.filter(zoho_sync_state=ZohoSyncState.SENDING,
+                                         zoho_attempted_at__lt=now - timedelta(minutes=2))
+    if ticket_id:
+        stale = stale.filter(pk=ticket_id)
+    stale.update(zoho_sync_state=ZohoSyncState.UNCERTAIN, zoho_error="worker_interrupted")
     with transaction.atomic():
         rows = SupportTicket.objects.select_for_update(skip_locked=True).filter(
             zoho_sync_state=ZohoSyncState.QUEUED,

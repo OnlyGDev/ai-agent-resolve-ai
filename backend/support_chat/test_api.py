@@ -153,6 +153,51 @@ class SupportChatApiTests(TestCase):
         legacy.assert_not_called()
         self.assertFalse(SupportTicket.objects.exists())
 
+
+    @override_settings(SUPPORT_CHAT_GROUNDED_HELP=True)
+    @patch("support_chat.services.answer_grounded_help")
+    @patch("support_chat.services.generate_reply")
+    def test_report_request_bypasses_help_and_collects_details_before_review(self, model, grounded):
+        cid = self.launch()
+        url = f"/api/support/conversations/{cid}/messages/"
+        def send(message):
+            response = self.post(url, {"client_message_id": str(uuid4()), "message": message})
+            self.assertEqual(response.status_code, 200)
+            return response.json()["messages"][-1]
+
+        opener = send("I’d like to report an issue.")
+        self.assertEqual(opener["text"], "Sure. What happened?")
+        self.assertFalse(opener["offers_ticket"])
+        self.assertEqual(opener["citations"], [])
+        details = "The checkout page goes blank when I click Continue."
+        offer = send(details)
+        self.assertTrue(offer["offers_ticket"])
+        self.assertEqual(offer["citations"], [])
+        draft = self.client.get(reverse("support-chat-ticket", args=[cid]))
+        self.assertEqual(draft.json()["draft"]["summary"], details)
+        self.assertFalse(SupportTicket.objects.exists())
+        grounded.assert_not_called()
+        model.assert_not_called()
+
+
+    @override_settings(SUPPORT_CHAT_GROUNDED_HELP=True)
+    @patch("support_chat.services.answer_grounded_help")
+    def test_sign_in_report_asks_for_page_and_result_keeps_customer_words(self, grounded):
+        cid = self.launch()
+        url = f"/api/support/conversations/{cid}/messages/"
+        turns = ["I cannot log in on this particular page.", "Checkout.", "It shows an error when I click Sign in."]
+        for message, expected in zip(turns, ("Which page", "What did you see", "review and edit")):
+            response = self.post(url, {"client_message_id": str(uuid4()), "message": message})
+            self.assertEqual(response.status_code, 200)
+            reply = response.json()["messages"][-1]
+            self.assertIn(expected, reply["text"])
+            self.assertEqual(reply["citations"], [])
+        self.assertTrue(reply["offers_ticket"])
+        draft = self.client.get(reverse("support-chat-ticket", args=[cid])).json()["draft"]
+        self.assertEqual(draft["summary"], "\n\n".join(turns))
+        self.assertFalse(SupportTicket.objects.exists())
+        grounded.assert_not_called()
+
     def test_idempotent_named_greeting_and_no_ticket(self):
         data = {"start_key": str(uuid4())}
         first = self.post("/api/support/conversations/", data)
@@ -178,7 +223,7 @@ class SupportChatApiTests(TestCase):
     def test_saved_reply_and_reuse(self, reply):
         cid = self.launch()
         url = f"/api/support/conversations/{cid}/messages/"
-        data = {"client_message_id": str(uuid4()), "message": "I’d like to report an issue."}
+        data = {"client_message_id": str(uuid4()), "message": "I need help with my account."}
         first = self.post(url, data)
         self.assertEqual(first.status_code, 200, first.content)
         self.assertEqual([m["role"] for m in first.json()["messages"]], ["assistant", "customer", "assistant"])

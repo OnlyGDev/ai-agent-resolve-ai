@@ -111,3 +111,16 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
 }
+
+# Optional fast path for newly reviewed support tickets. No broker is used
+# until explicitly enabled. Ticket state remains in PostgreSQL.
+SUPPORT_TICKET_CELERY_ENABLED = env.bool("SUPPORT_TICKET_CELERY_ENABLED", default=False)
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://127.0.0.1:6382/0")
+CELERY_TASK_DEFAULT_QUEUE = "resolve_ai_support"
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_BROKER_CONNECTION_TIMEOUT = 2
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 2, "socket_timeout": 3}
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1

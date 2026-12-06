@@ -96,6 +96,13 @@ class HandoffState(models.TextChoices):
     UNCERTAIN = "uncertain", "Verify in ClickUp"
 
 
+class ZohoNoteState(models.TextChoices):
+    SENDING = "sending", "Comment started"
+    COMPLETE = "complete", "Private comment posted"
+    FAILED = "failed", "Comment rejected"
+    UNCERTAIN = "uncertain", "Verify comment in Zoho"
+
+
 class ClickUpHandoff(models.Model):
     # Store identifiers only. No contact fields or customer text cross systems.
     zoho_id = models.CharField(primary_key=True, max_length=64)
@@ -105,6 +112,9 @@ class ClickUpHandoff(models.Model):
     destination = models.CharField(max_length=64)
     clickup_task_id = models.CharField(max_length=64, blank=True)
     clickup_task_url = models.URLField(max_length=400, blank=True)
+    zoho_note_state = models.CharField(max_length=12, choices=ZohoNoteState.choices, blank=True)
+    zoho_comment_id = models.CharField(max_length=64, blank=True)
+    zoho_note_error = models.CharField(max_length=64, blank=True)
     state = models.CharField(max_length=12, choices=HandoffState.choices, default=HandoffState.QUEUED)
     error = models.CharField(max_length=64, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

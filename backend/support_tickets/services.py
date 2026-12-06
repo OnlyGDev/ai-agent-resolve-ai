@@ -3,10 +3,11 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from support_chat.models import ChatConversation, ChatRole, FeedbackState, ReplyState
+from support_chat.ticket_intake import CANCEL, NO_DETAILS, is_report_request, normalize_phrase
 
+from .dispatch import enqueue_after_commit
 from .models import SupportTicket, TicketCategory, ZohoSyncState
 
-OPENING_PROMPT = "I’d like to report an issue."
 
 
 class TicketSubmissionError(Exception):
@@ -16,8 +17,8 @@ class TicketSubmissionError(Exception):
 def draft_from_chat(chat):
     # Prefill from customer statements only. Never use a model's speculation,
     # assistant text, or the generic "report an issue" starter as evidence.
-    recent = list(chat.messages.filter(role=ChatRole.CUSTOMER).exclude(text=OPENING_PROMPT)
-                  .order_by("-sequence").values_list("text", flat=True)[:4])
+    turns = chat.messages.filter(role=ChatRole.CUSTOMER).order_by("-sequence").values_list("text", flat=True)[:50]
+    recent = [text for text in turns if not is_report_request(text) and normalize_phrase(text) not in NO_DETAILS | CANCEL][:4]
     summary = "\n\n".join(reversed(recent)).strip()
     return {
         "subject": "Help with an order" if chat.order_id else "Issue reported in Studio Shop",
@@ -61,4 +62,6 @@ def submit_reviewed_ticket(chat_id, customer, request_key, fields, *, sync=False
             if SupportTicket.objects.filter(customer=customer, request_key=request_key).exists():
                 raise TicketSubmissionError("That submission key was already used for a different report.") from None
             raise
+        if sync:
+            enqueue_after_commit(ticket.pk)
         return ticket, True
