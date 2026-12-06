@@ -36,7 +36,18 @@ def issue_context(text):
     wording = _plain(text)
     page = _label(wording, PAGE_LABELS)
     signal = _label(wording, OBSERVATIONS)
-    if SIGN_IN.search(wording) and FAILURE.search(wording):
+    missing_order = re.search(
+        r"\b(?:can(?:not|'t)|could(?: not|n't)|unable to) (?:find|locate|see) (?:(?:an?|my|the|this) )?order\b",
+        wording,
+    )
+    asks_about_return = re.search(r"\b(?:can|could|may) i return\b|\breturn (?:an?|my|the|this) (?:item|order|product)\b", wording)
+    if missing_order and asks_about_return:
+        kind = "Customer cannot find an order and asked about returning an item"
+    elif missing_order:
+        kind = "Customer cannot find an order"
+    elif asks_about_return:
+        kind = "Customer asked how to return an item"
+    elif SIGN_IN.search(wording) and FAILURE.search(wording):
         kind = "Sign-in failed"
     elif PAGE_ACCESS.search(wording):
         kind = "Page could not be accessed"

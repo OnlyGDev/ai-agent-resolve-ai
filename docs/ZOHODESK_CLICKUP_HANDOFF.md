@@ -82,3 +82,48 @@ inspect it and use `manage.py sync_zoho_tickets --ticket <reviewed UUID>`
 for a targeted recovery. To pause the fast path set the flag to false,
 reload Django, and stop the worker. Keep the private comment permission
 and existing ClickUp start time/destination unchanged.
+
+
+## ClickUp resolution email and closure (off by default)
+
+The optional resolution worker checks linked tasks created on or after
+`RESOLUTION_START_AT` and matches only the configured terminal status in
+`CLICKUP_RESOLVED_STATUS`. Verify that this status is the one applied by
+the intended ClickUp close checkbox. Only an exact task/list and Zoho
+ticket/department match can proceed.
+
+The worker sends one in-ticket reply to the verified customer from the
+approved Zoho support address `ZOHO_RESOLUTION_FROM_EMAIL`. An optional
+`RESOLUTION_ONLY_RECIPIENT` limits a staged trial to one approved inbox.
+Only after Zoho reports `SUCCESS` for the exact reply does it switch the
+ticket to `ZOHO_RESOLUTION_CLOSED_STATUS`. Pending mail is checked again,
+not resent. A failed or unknown result keeps the ticket open for review.
+Do not use a second Zoho notification rule to send the same resolution
+message. The workflow never reads or forwards ClickUp comments.
+
+Review the message text and confirm the allowed sender and status names
+before a live test. Use `manage.py sync_clickup_resolutions --task <id>`
+for a scoped test and repeat after 30 seconds if the email is pending.
+Continuous checks require a separately enabled `--watch` process and
+`RESOLUTION_SYNC_ENABLED=true`. This is off by default and not enabled by
+live ticket intake. No old tickets are backfilled.
+
+
+### Real-time ClickUp webhook (off by default)
+
+The local Django receiver is POST /api/webhooks/clickup/. For rollout,
+deploy and allow only that exact HTTPS path in Nginx with a 64 KB body limit
+and no storefront Origin requirement. The app returns 404 until the webhook
+flag, ID and secret are configured. With resolution emails disabled, a
+correctly signed event is acknowledged but never queued. It requires
+ClickUp's signature over the raw body and the registered webhook ID.
+
+After deploying the receiver, register one taskStatusUpdated webhook scoped
+to Resolve AI Demo via ClickUp's Create Webhook API and save the returned
+ID and secret privately. Confirm the selected checkbox status, approved
+Zoho sender, one test recipient and a new-ticket cutoff. Enable the flags
+only for the test, then close one linked demo task; verify one successful
+resolution email before Zoho closure. Signed events queue only the task ID;
+the worker rechecks current status and list and uses the recorded state to
+avoid sending a second email on event replay. No webhook was registered as
+part of this local change.

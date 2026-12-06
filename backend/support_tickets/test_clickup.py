@@ -105,6 +105,11 @@ class ClickUpBridgeTests(TestCase):
             self.assertNotIn(private, clickup_body)
         self.assertIn(body, ticket_payload(DESK, ticket)["description"])
 
+    def test_order_lookup_and_return_summary_uses_the_reported_topics(self):
+        from support_chat.issue_context import safe_issue_summary
+        sample = "can't find an order\n\nCan I return an item?\n\nI want to create support ticket"
+        self.assertEqual(safe_issue_summary(sample), "Customer cannot find an order and asked about returning an item.")
+
     def test_untrusted_source_urls_are_not_copied(self):
         for url in ("https://desk.zoho.com.example.org/101", "https://desk.zoho.com/101?token=secret",
                     "https://desk.zoho.com/102", "https://desk.zoho.com@unrelated.test/101"):

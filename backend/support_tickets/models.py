@@ -103,6 +103,17 @@ class ZohoNoteState(models.TextChoices):
     UNCERTAIN = "uncertain", "Verify comment in Zoho"
 
 
+
+class ResolutionState(models.TextChoices):
+    WAITING = "waiting", "Waiting for ClickUp resolution"
+    SENDING = "sending", "Resolution email started"
+    REPLY_PENDING = "reply_pending", "Waiting for Zoho email confirmation"
+    CLOSING = "closing", "Zoho closure started"
+    COMPLETE = "complete", "Zoho ticket closed"
+    BLOCKED = "blocked", "Not eligible"
+    REVIEW = "review", "Needs manual verification"
+
+
 class ClickUpHandoff(models.Model):
     # Store identifiers only. No contact fields or customer text cross systems.
     zoho_id = models.CharField(primary_key=True, max_length=64)
@@ -115,6 +126,11 @@ class ClickUpHandoff(models.Model):
     zoho_note_state = models.CharField(max_length=12, choices=ZohoNoteState.choices, blank=True)
     zoho_comment_id = models.CharField(max_length=64, blank=True)
     zoho_note_error = models.CharField(max_length=64, blank=True)
+    resolution_state = models.CharField(max_length=16, choices=ResolutionState.choices, default=ResolutionState.WAITING)
+    resolution_checked_at = models.DateTimeField(null=True, blank=True)
+    resolution_attempted_at = models.DateTimeField(null=True, blank=True)
+    resolution_thread_id = models.CharField(max_length=64, blank=True)
+    resolution_error = models.CharField(max_length=64, blank=True)
     state = models.CharField(max_length=12, choices=HandoffState.choices, default=HandoffState.QUEUED)
     error = models.CharField(max_length=64, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
