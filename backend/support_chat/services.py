@@ -11,6 +11,7 @@ from .customer_help import TICKET_FALLBACK, prioritizes_public_help, retrieve_he
 from .grounded_help import answer_grounded_help
 from .models import ChatConversation, ChatMessage, ChatRole, FeedbackState, ReplyState
 from .provider import ReplyUnavailable, generate_reply
+from .ticket_intake import CONTEXT_PROMPTS, intake_reply
 from .order_help import answer_order_question
 
 LEASE = timedelta(seconds=40)
@@ -120,16 +121,30 @@ def process_turn(chat_id, customer_id, **kwargs):
     # Build a small recent conversation window. Exclude failed/unanswered older
     # prompts, account metadata, order payloads, API keys, and the greeting.
     current = ChatMessage.objects.get(pk=message_id)
-    section, help_question = retrieve_help(current.text)
-    # General troubleshooting has a public source even if the wording mentions
-    # an order. Ordinary status requests still use the customer-owned record.
+    # An explicit report is an action request, not a public help question.
+    recent_intake = (ChatMessage.objects.filter(conversation_id=chat_id, sequence__lt=current.sequence)
+                     .order_by("-sequence").values_list("role", "text", "generation_state")[:12])
+    asked, details, previous = [], [], None
+    for role, text, state in recent_intake:
+        if role == ChatRole.ASSISTANT:
+            if previous is None:
+                previous = text
+            if text not in CONTEXT_PROMPTS:
+                break
+            asked.append(text)
+        elif asked and state == ReplyState.COMPLETED:
+            details.append(text)
+    answer = intake_reply(current.text, previous=previous, previous_details=tuple(reversed(details)), asked=asked)
     order_answer = None
-    if not prioritizes_public_help(section, current.text):
-        order_answer = answer_order_question(current.conversation, current)
-    # Never hold a database lock while calling a provider.
-    answer = order_answer.text if order_answer else None
     citations = []
-    if not order_answer:
+    if answer is None:
+        section, help_question = retrieve_help(current.text)
+        # General troubleshooting uses public help; status uses the customer's order.
+        if not prioritizes_public_help(section, current.text):
+            order_answer = answer_order_question(current.conversation, current)
+        answer = order_answer.text if order_answer else None
+    # Never hold a database lock while calling a provider.
+    if answer is None:
         if settings.SUPPORT_CHAT_GROUNDED_HELP:
             answer, citations = answer_grounded_help(current.text, section)
         elif section:

@@ -20,9 +20,10 @@ class SupportTicketAdmin(ReadOnlyRecordAdmin):
 
 @admin.register(ClickUpHandoff)
 class ClickUpHandoffAdmin(ReadOnlyRecordAdmin):
-    list_display = ("zoho_id", "zoho_number", "state", "clickup_task_id", "updated_at")
-    list_filter = ("state",)
+    list_display = ("zoho_id", "zoho_number", "state", "clickup_task_id", "zoho_note_state", "updated_at")
+    list_filter = ("state", "zoho_note_state")
     search_fields = ("=zoho_id", "=zoho_number", "=clickup_task_id")
     fields = ("zoho_id", "zoho_number", "zoho_url", "source_created_at",
-              "state", "clickup_task_id", "clickup_task_url", "error", "updated_at")
+              "state", "clickup_task_id", "clickup_task_url", "error", "zoho_note_state", "zoho_comment_id",
+              "zoho_note_error", "updated_at")
     readonly_fields = fields

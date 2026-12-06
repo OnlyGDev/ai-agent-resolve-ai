@@ -13,8 +13,10 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from .models import ClickUpHandoff, ClickUpPollCheckpoint, HandoffState
-from .zoho import NoRedirect, SyncFailure, access_token, load_config, read_ticket_page
+from support_chat.issue_context import safe_issue_summary
+
+from .models import ClickUpHandoff, ClickUpPollCheckpoint, HandoffState, SupportTicket, ZohoNoteState, ZohoSyncState
+from .zoho import NoRedirect, SyncFailure, access_token, load_config, post_private_clickup_comment, read_ticket, read_ticket_page
 
 CLICKUP_API = "https://api.clickup.com/api/v2"
 PAGE_SIZE = 50
@@ -129,12 +131,38 @@ def discover(bridge, *, now=None):
     return len(rows_to_queue)
 
 
+def stage_known_ticket(bridge, remote_id):
+    """Fast path for one confirmed storefront ticket, not a department scan."""
+    if not numeric(remote_id):
+        return False
+    record = read_ticket(bridge.desk, remote_id)
+    if str(record.get("id")) != remote_id or record.get("departmentId") != bridge.desk.department:
+        raise SyncFailure("unexpected_zoho_department")
+    created = moment(record.get("createdTime"))
+    if created is None or created < bridge.start_at:
+        return False
+    number = record.get("ticketNumber")
+    row, _ = ClickUpHandoff.objects.get_or_create(
+        zoho_id=remote_id,
+        defaults={"zoho_number": number if numeric(number, 24) else "",
+                  "source_created_at": created, "destination": bridge.destination,
+                  "zoho_url": safe_desk_url(record.get("webUrl"), remote_id)},
+    )
+    return row.destination == bridge.destination
+
+
 def task_payload(row):
     number = f"#{row.zoho_number}" if row.zoho_number else row.zoho_id
     details = [
         f"Zoho Desk ticket ID: {row.zoho_id}.",
         "Use the Studio Shop department in Zoho Desk for the customer conversation.",
     ]
+    # Use only a linked storefront report that the shopper reviewed and sent to Zoho.
+    # Raw subject, summary, customer fields and arbitrary URLs never enter ClickUp.
+    reviewed = (SupportTicket.objects.filter(zoho_ticket_id=row.zoho_id, zoho_sync_state=ZohoSyncState.SYNCED)
+                .values_list("subject", "summary").first())
+    if reviewed:
+        details.insert(0, "Issue summary: " + safe_issue_summary(" ".join(reviewed)))
     if row.zoho_url:
         details.append(f"Zoho ticket: {row.zoho_url}")
     return {"name": f"Studio Shop support {number} [ZD:{row.zoho_id}]",
@@ -159,10 +187,13 @@ def post_task(bridge, row):
     return task_id, "https://app.clickup.com/t/" + task_id
 
 
-def deliver_one(bridge):
+def deliver_one(bridge, *, zoho_id=None):
     with transaction.atomic():
-        row = ClickUpHandoff.objects.select_for_update().filter(state=HandoffState.QUEUED, destination=bridge.destination).order_by(
-            "source_created_at", "zoho_id").first()
+        candidates = ClickUpHandoff.objects.select_for_update().filter(
+            state=HandoffState.QUEUED, destination=bridge.destination)
+        if zoho_id is not None:
+            candidates = candidates.filter(zoho_id=zoho_id)
+        row = candidates.order_by("source_created_at", "zoho_id").first()
         if not row:
             return None
         row.state = HandoffState.SENDING
@@ -171,8 +202,19 @@ def deliver_one(bridge):
     try:
         row.clickup_task_id, row.clickup_task_url = post_task(bridge, row)
         row.state = HandoffState.COMPLETE
+        row.zoho_note_state = ZohoNoteState.SENDING
     except SyncFailure as exc:
         row.state = HandoffState.UNCERTAIN if exc.uncertain else HandoffState.FAILED
         row.error = exc.code
-    row.save(update_fields=["state", "clickup_task_id", "clickup_task_url", "error", "updated_at"])
+    row.save(update_fields=["state", "clickup_task_id", "clickup_task_url", "error", "zoho_note_state", "updated_at"])
+    # Task delivery is final before the separate note request. Never recreate
+    # the task or retry a comment after a crash or an ambiguous provider result.
+    if row.state == HandoffState.COMPLETE:
+        try:
+            row.zoho_comment_id = post_private_clickup_comment(bridge.desk, row.zoho_id, row.clickup_task_id)
+            row.zoho_note_state = ZohoNoteState.COMPLETE
+        except SyncFailure as exc:
+            row.zoho_note_state = ZohoNoteState.UNCERTAIN if exc.uncertain else ZohoNoteState.FAILED
+            row.zoho_note_error = exc.code
+        row.save(update_fields=["zoho_comment_id", "zoho_note_state", "zoho_note_error", "updated_at"])
     return row.state

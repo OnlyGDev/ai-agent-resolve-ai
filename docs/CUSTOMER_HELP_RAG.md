@@ -25,7 +25,10 @@ Add a stable anchor to each heading
 `customer_help.py`. Keep existing anchors so saved chat links still work.
 Do not add staff docs, chat logs, customer records, or unapproved policies.
 The 30-day policy and all order handling are simulated. Unsupported help
-questions offer ticket review; nothing is sent automatically.
+questions offer ticket review; nothing is sent automatically. A direct
+request like “I’d like to report an issue” skips retrieval, asks what
+happened, and asks for the affected page or observed result when missing.
+The editable draft preserves customer wording; only explicit submission sends it.
 
 ## Local demo
 

@@ -10,8 +10,10 @@ close tickets, send email, assign tasks, or make GitHub pull requests.
 
 Each task contains a generic Studio Shop support title, Zoho ticket number
 or ID, and a validated Zoho link when the source supplies one. Customer
-names, contact details, subject lines, summaries, transcripts, and order
-data are not copied. Review the linked record in Zoho using the normal
+names, contact details, subject lines, summaries verbatim, transcripts, and order
+data are not copied. For a matching reviewed storefront report, the task
+also includes a short issue summary built from fixed issue, page, and symptom
+labels. Tickets opened directly in Zoho remain link-only. Review the linked record in Zoho using the normal
 department permissions. No defect classification or AI is needed for intake.
 
 A database record tracks every linked ticket. Repeated polls and simultaneous
@@ -41,3 +43,42 @@ and large outages rather than assuming the bridge caught up.
 Customer notification and Zoho closure are a separate phase. Only a
 verified resolution should trigger them, after the fix reaches customers.
 GitHub automation remains paused.
+
+
+## Private comment back to Zoho
+
+After ClickUp confirms a new task, the bridge stores the task ID and then
+adds an **Open the linked ClickUp task** private comment to that exact Zoho
+ticket. The comment contains only the ClickUp URL. It is not a customer
+reply, and the bridge never falls back to a public comment.
+
+This requires `Desk.tickets.UPDATE` on the Zoho OAuth grant in addition to
+the existing access. Apply migration `0004_clickup_private_zoho_note` before
+running the bridge. In Django Admin, the ClickUp handoff shows the note
+state, Zoho comment ID, and any error separately from task delivery.
+Existing linked rows are not backfilled. If a note is rejected or its
+result is unknown, verify the ticket in Zoho and add it privately there
+if missing. The bridge does not retry the note or create another task.
+
+
+## Local near-real-time storefront delivery
+
+When `SUPPORT_TICKET_CELERY_ENABLED=true`, each newly submitted storefront
+ticket with explicit Zoho consent publishes its UUID to a dedicated Redis
+queue after PostgreSQL has committed. No report text, credentials, or
+customer details go into Redis. The Celery worker processes that one ticket
+through Zoho, creates the ClickUp task and adds the private Zoho link.
+Zoho and ClickUp claims use existing database guards: delayed or duplicated
+jobs do not replay uncertain writes. Direct Zoho tickets still arrive by
+the existing department poller; no public webhook is installed.
+
+Use local Redis on loopback only (the demo uses port 6382), then start the
+worker from `backend/` with `uv run --no-sync celery -A config.celery:app worker
+--pool=solo --concurrency=1 -Q resolve_ai_support -n resolve-ai-support@%h`.
+Restart Django after enabling the environment switch. Verify the worker and
+broker are ready before accepting requests. Existing queued tickets are not
+backfilled. If publishing fails, the ticket stays queued in PostgreSQL;
+inspect it and use `manage.py sync_zoho_tickets --ticket <reviewed UUID>`
+for a targeted recovery. To pause the fast path set the flag to false,
+reload Django, and stop the worker. Keep the private comment permission
+and existing ClickUp start time/destination unchanged.

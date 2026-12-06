@@ -12,3 +12,4 @@ sqlparse==0.6.1
 typing_extensions==4.16.0
 uvicorn==0.55.0
 websockets==17.4
+celery[redis]==5.6.3

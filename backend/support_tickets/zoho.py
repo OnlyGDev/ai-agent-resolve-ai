@@ -133,3 +133,28 @@ def read_ticket_page(config, token, *, offset, size):
     if not isinstance(rows, list) or len(rows) > size:
         raise SyncFailure("clickup_source_invalid_page")
     return rows
+
+
+def post_private_clickup_comment(config, ticket_id, task_id):
+    """Post only a private comment to Zoho; never fall back to a ticket reply."""
+    if not isinstance(ticket_id, str) or not re.fullmatch(r"[0-9]{1,64}", ticket_id):
+        raise SyncFailure("invalid_zoho_id")
+    if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", task_id):
+        raise SyncFailure("invalid_clickup_task_id")
+    token = access_token(config)
+    url = "https://app.clickup.com/t/" + task_id
+    body = {
+        "isPublic": False,
+        "contentType": "html",
+        "content": f'<p><a href="{url}">Open the linked ClickUp task</a></p>',
+    }
+    request = Request(DESK_ROOT + f"/tickets/{ticket_id}/comments", data=json.dumps(body).encode(),
+                      headers={"Authorization": "Zoho-oauthtoken " + token, "orgId": config.org,
+                               "Content-Type": "application/json", "Accept": "application/json"}, method="POST")
+    result = _json(request, "comment", writing=True)
+    comment_id = result.get("id")
+    if result.get("isPublic") is not False:
+        raise SyncFailure("comment_privacy_unverified", uncertain=True)
+    if not isinstance(comment_id, str) or not re.fullmatch(r"[0-9]{1,64}", comment_id):
+        raise SyncFailure("comment_id_unverified", uncertain=True)
+    return comment_id
