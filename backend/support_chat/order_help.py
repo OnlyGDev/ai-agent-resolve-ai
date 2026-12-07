@@ -10,12 +10,16 @@ from django.utils import timezone
 from orders.models import Order
 from shipping.services import tracking_status
 
+from .issue_context import delivery_report
+from .models import ChatRole
+
 ASK_REFERENCE = ("Which order do you mean? Share the order reference from My orders. "
                  "The first eight characters are enough.")
 RETRY_REFERENCE = ("I couldn’t match that reference to an order in your account. "
                    "Check the reference in My orders and try again.")
 AMBIGUOUS_REFERENCE = "More than one of your orders matches. Please share the full reference from your receipt."
 OFFER = "Would you like me to draft a support ticket?"
+REFERENCE_PROMPTS = {ASK_REFERENCE, RETRY_REFERENCE, AMBIGUOUS_REFERENCE}
 
 FULL = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 REF = rf"(?:{FULL}|[0-9a-f]{{32}}|[0-9a-f]{{8}})"
@@ -34,11 +38,11 @@ class OrderAnswer:
 
 def answer_order_question(chat, current):
     previous = chat.messages.filter(sequence__lt=current.sequence).order_by("-sequence").first()
-    waiting = bool(previous and previous.is_order_lookup and previous.text in
-                   (ASK_REFERENCE, RETRY_REFERENCE, AMBIGUOUS_REFERENCE))
+    waiting = bool(previous and previous.is_order_lookup and previous.text in REFERENCE_PROMPTS)
     text = current.text.replace("’", "'")
     match = REF_ONLY.fullmatch(text)
-    status = ORDER.search(text) and STATUS.search(text)
+    reports_nonreceipt = delivery_report(text)
+    status = reports_nonreceipt or (ORDER.search(text) and STATUS.search(text))
     follows_status = bool(chat.order_id and previous and previous.is_order_lookup and FOLLOWUP.search(text))
     if not (status or follows_status or (waiting and match)):
         if waiting and ORDER.search(text) and "reference" in text.lower():
@@ -67,6 +71,16 @@ def answer_order_question(chat, current):
     else:
         return OrderAnswer(ASK_REFERENCE)
 
+    if waiting and not reports_nonreceipt:
+        # Preserve the original complaint across follow-up reference attempts.
+        prompts = (chat.messages.filter(sequence__lt=current.sequence, role=ChatRole.ASSISTANT)
+                   .select_related("reply_to").order_by("-sequence")[:12])
+        for prompt in prompts:
+            if not prompt.is_order_lookup or prompt.text not in REFERENCE_PROMPTS:
+                break
+            if prompt.reply_to and delivery_report(prompt.reply_to.text):
+                reports_nonreceipt = True
+                break
     shipment = getattr(order, "shipment", None)
     latest = shipment.events.order_by("-occurred_at", "-pk").first() if shipment else None
     progress = tracking_status(shipment, latest.kind if latest else None)
@@ -74,6 +88,11 @@ def answer_order_question(chat, current):
     if progress["state"] == "unavailable":
         return OrderAnswer(f"I found demo order #{reference}, but it has no tracking update. " + OFFER, order.pk)
     last = f" Latest recorded event: {latest.get_kind_display()}." if latest else ""
+    if reports_nonreceipt and not progress["is_delayed"]:
+        return OrderAnswer(
+            f"Demo order #{reference} is marked {progress['label'].lower()}. "
+            f"I’m sorry it hasn’t reached you. {OFFER}", order.pk,
+        )
     if progress["is_delayed"]:
         estimate = timezone.localtime(shipment.expected_at).strftime("%b %d, %Y")
         return OrderAnswer(

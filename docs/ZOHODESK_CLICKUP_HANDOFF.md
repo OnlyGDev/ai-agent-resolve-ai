@@ -129,3 +129,12 @@ resolution email before Zoho closure. Signed events queue only the task ID;
 the worker rechecks current status and list and uses the recorded state to
 avoid sending a second email on event replay. No webhook was registered as
 part of this local change.
+
+
+### Missing-delivery chat intake
+
+When a signed-in shopper reports that an order has not arrived, the assistant
+asks for the order reference unless a verified order is already attached. It
+only checks orders from that shopper’s account, reports the recorded tracking
+status, and offers a ticket draft for review. The shopper must submit the draft
+before Zoho or ClickUp receives anything.

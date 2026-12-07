@@ -32,6 +32,22 @@ def _label(text, choices):
     return next((label for label, pattern in choices if re.search(pattern, text)), None)
 
 
+DELIVERY_REPORT = re.compile(r"\b(?:order|package|parcel|shipment|delivery)\b")
+DELIVERY_FAILURE = re.compile(
+    r"\b(?:not|never|hasn't|haven't|didn't|wasn't) (?:even |yet )?(?:receive[ds]?|"
+    r"got(?:ten)?|get|arriv(?:e|ed)|(?:been )?delivered|(?:been )?show(?:n)? up)\b"
+    r"|\b(?:not|never|hasn't|haven't|didn't) (?:yet )?(?:been )?deliver(?:ed)?\b"
+    r"|\bdelivered\b.{0,90}\b(?:missing|nothing arrived|not here)\b"
+    r"|\b(?:order|package|parcel|shipment|delivery)\b.{0,35}\b(?:is |still )?missing\b"
+)
+
+
+def delivery_report(text):
+    wording = _plain(text)
+    general_guidance = re.match(r"^(?:what should (?:i|you) do|what happens) if\b", wording)
+    return bool(not general_guidance and DELIVERY_REPORT.search(wording) and DELIVERY_FAILURE.search(wording))
+
+
 def issue_context(text):
     wording = _plain(text)
     page = _label(wording, PAGE_LABELS)
@@ -45,6 +61,8 @@ def issue_context(text):
         kind = "Customer cannot find an order and asked about returning an item"
     elif missing_order:
         kind = "Customer cannot find an order"
+    elif delivery_report(wording):
+        kind = "Customer reports an order was not received"
     elif asks_about_return:
         kind = "Customer asked how to return an item"
     elif SIGN_IN.search(wording) and FAILURE.search(wording):

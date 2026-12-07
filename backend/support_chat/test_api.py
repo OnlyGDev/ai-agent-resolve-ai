@@ -75,7 +75,7 @@ class SupportChatApiTests(TestCase):
             ("My order arrived damaged.", "returns", "damaged-or-wrong-item", "keep the packaging"),
             ("What does in transit mean?", "shipping", "tracking-statuses", "on its way"),
             ("What should I do if my order is late?", "shipping", "late-delivery", "estimated delivery date"),
-            ("My order tracking says delivered, but I didn’t get it.",
+            ("What should I do if my order is marked delivered but missing?",
              "shipping", "delivered-but-missing", "usual drop-off spot"),
             ("How do I set up a microphone?", "product-setup", "setting-up-microphones", "speaking volume"),
             ("How do I set up a studio light?", "product-setup", "setting-up-lights", "glare"),

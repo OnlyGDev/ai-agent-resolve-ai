@@ -11,6 +11,8 @@ from shipping.models import EventKind, Shipment, TrackingEvent
 
 from .models import ChatConversation
 from .order_help import ASK_REFERENCE, RETRY_REFERENCE
+from .issue_context import safe_issue_summary
+from .ticket_intake import ASK_FOR_DETAILS
 
 
 @override_settings(SUPPORT_CHAT_AI_ENABLED=True, OPENAI_API_KEY="test-only")
@@ -74,4 +76,33 @@ class OrderHelpTests(TestCase):
         result=self.say(cid,"ABCDEF12")
         self.assertIn("More than one of your orders",result["messages"][-1]["text"])
         self.assertIsNone(result["conversation"]["order_id"])
+        provider.assert_not_called()
+
+
+    @override_settings(SUPPORT_CHAT_GROUNDED_HELP=True)
+    @patch("support_chat.services.generate_reply")
+    def test_nonreceipt_asks_for_reference_then_offers_review_for_delivered_order(self, provider):
+        TrackingEvent.objects.create(shipment=self.local.shipment, kind=EventKind.DELIVERED,
+                                     occurred_at=timezone.now() - timedelta(days=1))
+        for wording in (
+            "I've not gotten my order delivered yet",
+            "My order says delivered, but I didn't receive it",
+            "I haven't received my package",
+        ):
+            with self.subTest(wording=wording):
+                cid = self.launch()
+                if wording == "I've not gotten my order delivered yet":
+                    self.assertEqual(self.say(cid, "I'd like to report an issue")["messages"][-1]["text"],
+                                     ASK_FOR_DETAILS)
+                self.assertIn("order was not received", safe_issue_summary(wording))
+                inquiry = self.say(cid, wording)
+                self.assertEqual(inquiry["messages"][-1]["text"], ASK_REFERENCE)
+                self.assertFalse(inquiry["messages"][-1]["offers_ticket"])
+                self.assertIsNone(inquiry["conversation"]["order_id"])
+                invalid = self.say(cid, str(self.foreign.pk))
+                self.assertEqual(invalid["messages"][-1]["text"], RETRY_REFERENCE)
+                answer = self.say(cid, str(self.local.pk)[:8].upper())
+                self.assertIn("is marked delivered", answer["messages"][-1]["text"])
+                self.assertTrue(answer["messages"][-1]["offers_ticket"])
+                self.assertEqual(answer["conversation"]["order_id"], str(self.local.pk))
         provider.assert_not_called()

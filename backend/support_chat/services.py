@@ -11,8 +11,9 @@ from .customer_help import TICKET_FALLBACK, prioritizes_public_help, retrieve_he
 from .grounded_help import answer_grounded_help
 from .models import ChatConversation, ChatMessage, ChatRole, FeedbackState, ReplyState
 from .provider import ReplyUnavailable, generate_reply
-from .ticket_intake import CONTEXT_PROMPTS, intake_reply
+from .ticket_intake import CONTEXT_PROMPTS, OFFER_REVIEW, intake_reply
 from .order_help import answer_order_question
+from .issue_context import delivery_report
 
 LEASE = timedelta(seconds=40)
 MAX_TURNS = 50
@@ -137,10 +138,11 @@ def process_turn(chat_id, customer_id, **kwargs):
     answer = intake_reply(current.text, previous=previous, previous_details=tuple(reversed(details)), asked=asked)
     order_answer = None
     citations = []
-    if answer is None:
+    reports_nonreceipt = delivery_report(current.text)
+    if answer is None or (reports_nonreceipt and answer == OFFER_REVIEW):
         section, help_question = retrieve_help(current.text)
         # General troubleshooting uses public help; status uses the customer's order.
-        if not prioritizes_public_help(section, current.text):
+        if reports_nonreceipt or not prioritizes_public_help(section, current.text):
             order_answer = answer_order_question(current.conversation, current)
         answer = order_answer.text if order_answer else None
     # Never hold a database lock while calling a provider.
