@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { accountRequest } from './accountApi.js'
 import { supportSocketUrl } from './apiEndpoints.js'
+import { createTranscriptLoader } from './supportTranscript.js'
 const root = '/api/support/'
 const path = (id) => root + 'conversations/' + id + '/'
 
 export function useLiveSupport(open, id, browseOnly = false) {
   const [state, setState] = useState({ mode: 'loading', chats: [], tickets: [] })
-  const [detail, setDetail] = useState(null)
+  const [details, setDetails] = useState({})
+  const [transcriptError, setTranscriptError] = useState(null)
+  const [transcriptReload, setTranscriptReload] = useState(0)
+  const detail = details[id] ?? null
   const [busy, setBusy] = useState(false)
   const [outgoing, setOutgoing] = useState(null)
   const [error, setError] = useState('')
@@ -16,8 +20,10 @@ export function useLiveSupport(open, id, browseOnly = false) {
   const pending = useRef(null)
 
   const save = useCallback((payload) => {
-    setDetail((before) => before?.conversation.id === payload.conversation.id &&
-      before.conversation.updated_at > payload.conversation.updated_at ? before : payload)
+    const key = payload.conversation.id
+    setDetails((before) => before[key]?.conversation.updated_at > payload.conversation.updated_at ?
+      before : { ...before, [key]: payload })
+    setTranscriptError((before) => before?.id === key ? null : before)
   }, [])
 
   useEffect(() => {
@@ -39,24 +45,44 @@ export function useLiveSupport(open, id, browseOnly = false) {
 
   useEffect(() => {
     if (!open || state.mode !== 'live' || !id) return
-    let reading
-    const refresh = () => {
-      reading?.abort()
-      const ctrl = new AbortController()
-      reading = ctrl
-      accountRequest(path(id), { signal: ctrl.signal }).then((payload) => {
-        if (!ctrl.signal.aborted) save(payload)
-      }).catch((failure) => {
-        if (!ctrl.signal.aborted) setError(failure.message)
-      })
+    const loader = createTranscriptLoader({
+      request: (signal) => accountRequest(path(id), { signal }),
+      onPayload: save,
+      onFailure: (failure) => {
+        if ([401, 403, 404].includes(failure?.status)) {
+          setDetails((before) => {
+            const next = { ...before }
+            delete next[id]
+            return next
+          })
+        }
+        setTranscriptError({ id })
+      },
+    })
+    loader.refresh()
+    // A socket notice is a hint, not a prerequisite for loading the transcript.
+    // Its initial message can arrive while the first HTTP read is still in flight.
+    let socket
+    try {
+      socket = new WebSocket(supportSocketUrl(id, window.location.origin))
+    } catch {
+      // HTTP and manual retry remain available without a socket.
     }
-    refresh()
-    // This socket carries only a change notice. Read the actual transcript
-    // through the same authenticated API used on page refresh.
-    const socket = new WebSocket(supportSocketUrl(id, window.location.origin))
-    socket.addEventListener('message', refresh)
-    return () => { socket.removeEventListener('message', refresh); socket.close(); reading?.abort() }
-  }, [open, state.mode, id, save])
+    const onNotice = (event) => {
+      try {
+        const notice = JSON.parse(event.data)
+        if (notice.type === 'conversation.changed' && typeof notice.revision === 'string') loader.refresh(notice.revision)
+      } catch {
+        // Ignore malformed notices; the socket carries no transcript data.
+      }
+    }
+    socket?.addEventListener('message', onNotice)
+    return () => {
+      socket?.removeEventListener('message', onNotice)
+      socket?.close()
+      loader.dispose()
+    }
+  }, [open, state.mode, id, save, transcriptReload])
 
   async function start(orderId, topic) {
     if (locking.current) return null
@@ -127,12 +153,20 @@ export function useLiveSupport(open, id, browseOnly = false) {
     }
   }
 
-  return { ...state, mode: browseOnly ? 'guest' : state.mode, detail, busy, outgoing, error, start, send, feedback, refreshChat: (id) => {
+  return { ...state, mode: browseOnly ? 'guest' : state.mode, detail, busy, outgoing, error, start, send, feedback,
+    transcriptFailed: transcriptError?.id === id,
+    clearTranscriptError: () => setTranscriptError(null),
+    retryTranscript: () => {
+      setTranscriptError(null)
+      setTranscriptReload((value) => value + 1)
+    },
+    refreshChat: (id) => {
     accountRequest(path(id)).then(save).catch((failure) => setError(failure.message))
   }, reset: () => {
     setError('')
     setState({ mode: 'loading', chats: [], tickets: [] })
-    setDetail(null)
+    setDetails({})
+    setTranscriptError(null)
     setOutgoing(null)
     pending.current = null
     launch.current = null

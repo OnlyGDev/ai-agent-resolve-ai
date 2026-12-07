@@ -137,3 +137,9 @@ request’s client message ID so live updates replace, rather than duplicate,
 the temporary bubble. On a send failure the draft is restored unless the
 shopper has already started typing a new message, and the same client
 message ID can be reused to retry.
+
+
+Resuming a support chat reads the transcript over HTTP independently of the
+notification socket. Socket notices queue at most one newer read without
+interrupting the first. If the transcript fails to load, retry from inside
+the support panel; the rest of the storefront does not need a reload.

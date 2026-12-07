@@ -182,6 +182,7 @@ export default function SupportAssistant({ dialogRef, order }) {
   }
 
   function openChat(id) {
+    server.clearTranscriptError()
     setReview(false)
     setActiveId(id)
     setTab('messages')
@@ -232,7 +233,11 @@ export default function SupportAssistant({ dialogRef, order }) {
       </section>
 
       <section id="sa-panel-messages" role="tabpanel" aria-labelledby="sa-tab-messages" className={'sa-panel ' + (chat || review ? 'sa-chat-panel' : 'sa-scroll')} hidden={tab !== 'messages'}>
-        {tab === 'messages' && (review && live && activeId ? <TicketReview key={activeId} conversationId={activeId} onBack={() => setReview(false)} onSubmitted={() => { server.refreshChat(activeId); server.retryLoad() }} onTickets={() => showTab('tickets')}/> : chat ? <SupportChat key={chat.id} chat={chat} onSend={send} onBack={backToMessages} onReview={() => setReview(true)} onFeedback={(action, score) => server.feedback(chat.id, action, score)} onNewChat={() => startChat()} live={live} aiEnabled={server.enabled} busy={server.busy} onRetry={(id) => server.send(chat.id, '', id)}/> : live && activeId ? <p role="status">Loading your conversation…</p> : <>
+        {tab === 'messages' && (review && live && activeId ? <TicketReview key={activeId} conversationId={activeId} onBack={() => setReview(false)} onSubmitted={() => { server.refreshChat(activeId); server.retryLoad() }} onTickets={() => showTab('tickets')}/> : chat ? <SupportChat key={chat.id} chat={chat} onSend={send} onBack={backToMessages} onReview={() => setReview(true)} onFeedback={(action, score) => server.feedback(chat.id, action, score)} onNewChat={() => startChat()} live={live} aiEnabled={server.enabled} busy={server.busy} onRetry={(id) => server.send(chat.id, '', id)}/> : live && activeId ? (server.transcriptFailed ? <div className="sa-empty">
+            <p role="alert">Couldn’t load this conversation.</p>
+            <button type="button" className="sa-outline" onClick={server.retryTranscript}>Retry conversation</button>
+            <button type="button" className="sa-link-button" onClick={backToMessages}>Back to messages</button>
+          </div> : <p role="status">Loading your conversation…</p>) : <>
           <div className="sa-section-head">
             <h3 ref={messagesTabHeading} tabIndex={-1}>Previous messages</h3>
             <button type="button" className="sa-outline" disabled={!ready || server.busy} onClick={() => startChat()}>{guest ? 'New sample chat' : 'New chat'}</button>
