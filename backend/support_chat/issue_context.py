@@ -32,6 +32,7 @@ def _label(text, choices):
     return next((label for label, pattern in choices if re.search(pattern, text)), None)
 
 
+MISSING_DELIVERY_LABEL = "Customer reports an order was not received"
 DELIVERY_REPORT = re.compile(r"\b(?:order|package|parcel|shipment|delivery)\b")
 DELIVERY_FAILURE = re.compile(
     r"\b(?:not|never|hasn't|haven't|didn't|wasn't) (?:even |yet )?(?:receive[ds]?|"
@@ -62,7 +63,7 @@ def issue_context(text):
     elif missing_order:
         kind = "Customer cannot find an order"
     elif delivery_report(wording):
-        kind = "Customer reports an order was not received"
+        kind = MISSING_DELIVERY_LABEL
     elif asks_about_return:
         kind = "Customer asked how to return an item"
     elif SIGN_IN.search(wording) and FAILURE.search(wording):
@@ -78,8 +79,11 @@ def issue_context(text):
     return kind, page, signal
 
 
-def safe_issue_summary(reviewed_text):
+def safe_issue_summary(reviewed_text, *, owned_order_id=None):
     kind, page, signal = issue_context(reviewed_text)
+    if kind == MISSING_DELIVERY_LABEL and owned_order_id is not None:
+        reference = owned_order_id.hex[:8].upper()
+        kind = f"Customer reports order #{reference} hasn't arrived"
     fields = [kind]
     if page:
         fields.append(f"Area: {page}")

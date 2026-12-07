@@ -10,6 +10,8 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
+from orders.models import Order
+
 from .clickup import Bridge, deliver_one, discover, post_task, safe_desk_url, task_payload
 from .models import ClickUpHandoff, ClickUpPollCheckpoint, HandoffState, SupportTicket, ZohoNoteState, ZohoSyncState
 from .zoho import DeskConfig, SyncFailure, post_private_clickup_comment, ticket_payload
@@ -104,6 +106,29 @@ class ClickUpBridgeTests(TestCase):
         for private in (body, "Private subject", "specimen@example.test", "ZX505", "Private Person"):
             self.assertNotIn(private, clickup_body)
         self.assertIn(body, ticket_payload(DESK, ticket)["description"])
+
+    def test_missing_delivery_summary_uses_only_the_verified_short_order_reference(self):
+        users = get_user_model().objects
+        customer = users.create_user(email="shopper@example.test")
+        stranger = users.create_user(email="other@example.test")
+        order = Order.objects.create(customer=customer, idempotency_key=uuid4(), request_fingerprint="test",
+                                     address_snapshot={}, subtotal_minor=0, total_minor=0)
+        ticket = SupportTicket.objects.create(
+            customer=customer, order=order, request_key=uuid4(), subject="Support request",
+            summary="I haven’t gotten my order delivered yet\nDEADBEEF\nshopper@example.test",
+            zoho_ticket_id="101", zoho_sync_state=ZohoSyncState.SYNCED,
+        )
+        row = ClickUpHandoff(zoho_id="101", zoho_number="113")
+        output = task_payload(row)["description"]
+        reference = order.pk.hex[:8].upper()
+        self.assertIn(f"Customer reports order #{reference} hasn't arrived.", output)
+        for private in ("DEADBEEF", customer.email, str(order.pk), ticket.summary):
+            self.assertNotIn(private, output)
+        # Defensive check for historical rows created without model validation.
+        Order.objects.filter(pk=order.pk).update(customer=stranger)
+        fallback = task_payload(row)["description"]
+        self.assertIn("Customer reports an order was not received.", fallback)
+        self.assertNotIn(reference, fallback)
 
     def test_order_lookup_and_return_summary_uses_the_reported_topics(self):
         from support_chat.issue_context import safe_issue_summary

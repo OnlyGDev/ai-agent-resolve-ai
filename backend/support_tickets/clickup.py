@@ -158,11 +158,14 @@ def task_payload(row):
         "Use the Studio Shop department in Zoho Desk for the customer conversation.",
     ]
     # Use only a linked storefront report that the shopper reviewed and sent to Zoho.
-    # Raw subject, summary, customer fields and arbitrary URLs never enter ClickUp.
+    # Never forward raw subject, summary, contact data or arbitrary URLs.
+    # For a missing delivery, use only the short reference of an owned, linked order.
     reviewed = (SupportTicket.objects.filter(zoho_ticket_id=row.zoho_id, zoho_sync_state=ZohoSyncState.SYNCED)
-                .values_list("subject", "summary").first())
+                .values_list("subject", "summary", "order_id", "order__customer_id", "customer_id").first())
     if reviewed:
-        details.insert(0, "Issue summary: " + safe_issue_summary(" ".join(reviewed)))
+        subject, report, order_id, order_owner, customer = reviewed
+        owned_order_id = order_id if order_owner == customer else None
+        details.insert(0, "Issue summary: " + safe_issue_summary(f"{subject} {report}", owned_order_id=owned_order_id))
     if row.zoho_url:
         details.append(f"Zoho ticket: {row.zoho_url}")
     return {"name": f"Studio Shop support {number} [ZD:{row.zoho_id}]",

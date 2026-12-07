@@ -138,3 +138,10 @@ asks for the order reference unless a verified order is already attached. It
 only checks orders from that shopper’s account, reports the recorded tracking
 status, and offers a ticket draft for review. The shopper must submit the draft
 before Zoho or ClickUp receives anything.
+
+
+For missing-delivery reports, ClickUp includes the short reference only when
+the ticket links to an order owned by the shopper. It never copies an order
+reference typed into the chat or the full order ID. When deploying changes
+to the summary logic, restart both the Celery worker and the Zoho-to-ClickUp
+poller as well as the web process so all three use the same release.
