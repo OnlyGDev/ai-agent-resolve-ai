@@ -5,6 +5,7 @@ import {
   activeSupportTickets, cleanSupportMessage, demoSupportTickets, maxMessageLength, supportReply, supportTopics,
 } from './supportDemo.js'
 import { useLiveSupport } from './useLiveSupport.js'
+import { visibleSupportMessages } from './supportOutgoing.js'
 import { supportAccess } from './supportAccess.js'
 import TicketReview from './TicketReview.jsx'
 import { wantsTicketReview } from './ticketIntent.js'
@@ -56,10 +57,12 @@ function SupportChat({ chat, onSend, onBack, onRetry, onReview, onFeedback, onNe
   }, [chat.messages.length])
   async function sendDraft(event) {
     event.preventDefault()
-    if (!cleanSupportMessage(draft)) return
+    if (working || !cleanSupportMessage(draft)) return
+    const submitted = draft
     const last = chat.messages.at(-1)
-    if (live && wantsTicketReview(draft, last?.offers_ticket)) { onReview(); return }
-    if (await onSend(draft)) setDraft('')
+    if (live && wantsTicketReview(submitted, last?.offers_ticket)) { onReview(); return }
+    setDraft('')
+    if (!await onSend(submitted)) setDraft((current) => current || submitted)
   }
   const working = busy || (live && chat.messages.some(({ state }) => state === 'processing'))
   const phase = live ? chat.feedbackState : 'active'
@@ -123,7 +126,7 @@ export default function SupportAssistant({ dialogRef, order }) {
   const payload = server.detail?.conversation.id === activeId ? server.detail : null
   const visibleOrderId = live && activeId ? payload?.conversation.order_id : order?.id
   const chat = live ? payload && { id: activeId, feedbackState: payload.conversation.feedback_state ?? 'active', rating: payload.conversation.rating, lastTurn: payload.messages.filter((m) => m.role === 'customer').at(-1)?.id,
-    messages: payload.messages.map((m) => ({ ...m, author: m.role === 'customer' ? 'You' : 'Resolve AI' })) }
+    messages: visibleSupportMessages(payload.messages, activeId, server.outgoing).map((m) => ({ ...m, author: m.role === 'customer' ? 'You' : 'Resolve AI' })) }
     : chats.find(({ id }) => id === activeId)
   const tickets = live ? server.tickets ?? [] : showSample ? activeSupportTickets(demoSupportTickets) : []
 

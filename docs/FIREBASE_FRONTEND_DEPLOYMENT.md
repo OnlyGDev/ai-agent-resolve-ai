@@ -129,3 +129,11 @@ proxy can temporarily support older bag bundles on allowed origins only for
 product slug queries; it strips cookies and authorization before forwarding
 those public reads. Remove that compatibility rule after the new bundle is
 live.
+
+
+The support composer clears and echoes a submitted message locally while
+waiting for Django. The signed-in conversation snapshot includes the
+request’s client message ID so live updates replace, rather than duplicate,
+the temporary bubble. On a send failure the draft is restored unless the
+shopper has already started typing a new message, and the same client
+message ID can be reused to retry.

@@ -39,7 +39,11 @@ class SupportChatApiTests(TestCase):
         data = {"client_message_id": str(uuid4()), "message": "What's your return policy?"}
         response = self.post(base + "messages/", data)
         self.assertEqual(response.status_code, 200)
-        reply = response.json()["messages"][-1]
+        messages = response.json()["messages"]
+        self.assertIsNone(messages[0]["client_message_id"])
+        self.assertEqual(messages[-2]["client_message_id"], data["client_message_id"])
+        reply = messages[-1]
+        self.assertIsNone(reply["client_message_id"])
         self.assertIn("within 30 days of delivery", reply["text"])
         self.assertIn("share your order reference", reply["text"])
         self.assertIn("This is a sample policy", reply["text"])

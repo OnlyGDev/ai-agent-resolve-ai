@@ -8,6 +8,7 @@ export function useLiveSupport(open, id, browseOnly = false) {
   const [state, setState] = useState({ mode: 'loading', chats: [], tickets: [] })
   const [detail, setDetail] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [outgoing, setOutgoing] = useState(null)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const locking = useRef(false)
@@ -90,6 +91,7 @@ export function useLiveSupport(open, id, browseOnly = false) {
       if (!retryId && (pending.current?.chatId !== chatId || pending.current?.text !== text)) {
         pending.current = { chatId, text, key: crypto.randomUUID() }
       }
+      if (!retryId) setOutgoing({ ...pending.current })
       const url = path(chatId) + 'messages/' + (retryId ? retryId + '/retry/' : '')
       const data = retryId ? {} : { client_message_id: pending.current.key, message: text }
       save(await accountRequest(url, { method: 'POST', data }))
@@ -102,6 +104,7 @@ export function useLiveSupport(open, id, browseOnly = false) {
     } finally {
       locking.current = false
       setBusy(false)
+      setOutgoing(null)
     }
   }
 
@@ -124,12 +127,13 @@ export function useLiveSupport(open, id, browseOnly = false) {
     }
   }
 
-  return { ...state, mode: browseOnly ? 'guest' : state.mode, detail, busy, error, start, send, feedback, refreshChat: (id) => {
+  return { ...state, mode: browseOnly ? 'guest' : state.mode, detail, busy, outgoing, error, start, send, feedback, refreshChat: (id) => {
     accountRequest(path(id)).then(save).catch((failure) => setError(failure.message))
   }, reset: () => {
     setError('')
     setState({ mode: 'loading', chats: [], tickets: [] })
     setDetail(null)
+    setOutgoing(null)
     pending.current = null
     launch.current = null
   }, retryLoad: () => setReload((value) => value + 1) }
