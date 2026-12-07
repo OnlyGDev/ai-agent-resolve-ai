@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { accountRequest } from './accountApi.js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { accountRequest, fetchAccountCsrf } from './accountApi.js'
 import { supportSocketUrl } from './apiEndpoints.js'
 import { createTranscriptLoader } from './supportTranscript.js'
+import { createSupportSession } from './supportSession.js'
 const root = '/api/support/'
 const path = (id) => root + 'conversations/' + id + '/'
 
@@ -18,6 +19,7 @@ export function useLiveSupport(open, id, browseOnly = false) {
   const locking = useRef(false)
   const launch = useRef(null)
   const pending = useRef(null)
+  const chatSession = useMemo(() => createSupportSession(fetchAccountCsrf, accountRequest), [])
 
   const save = useCallback((payload) => {
     const key = payload.conversation.id
@@ -42,6 +44,12 @@ export function useLiveSupport(open, id, browseOnly = false) {
     })
     return () => ctrl.abort()
   }, [open, reload, browseOnly])
+
+  useEffect(() => {
+    if (!open || browseOnly || state.mode !== 'live') return
+    chatSession.warm().catch(() => {}) // The next send can still fetch a fresh token.
+    return () => chatSession.reset()
+  }, [open, browseOnly, state.mode, chatSession])
 
   useEffect(() => {
     if (!open || state.mode !== 'live' || !id) return
@@ -92,7 +100,7 @@ export function useLiveSupport(open, id, browseOnly = false) {
     const kind = (orderId ?? '') + ':' + (topic?.id ?? '')
     if (launch.current?.kind !== kind) launch.current = { kind, key: crypto.randomUUID() }
     try {
-      const payload = await accountRequest(root + 'conversations/', { method: 'POST',
+      const payload = await chatSession.post(root + 'conversations/', {
         data: { start_key: launch.current.key, ...(orderId ? { order_id: orderId } : {}) } })
       launch.current = null
       save(payload)
@@ -120,7 +128,7 @@ export function useLiveSupport(open, id, browseOnly = false) {
       if (!retryId) setOutgoing({ ...pending.current })
       const url = path(chatId) + 'messages/' + (retryId ? retryId + '/retry/' : '')
       const data = retryId ? {} : { client_message_id: pending.current.key, message: text }
-      save(await accountRequest(url, { method: 'POST', data }))
+      save(await chatSession.post(url, { data }))
       pending.current = null
       setReload((value) => value + 1)
       return true
@@ -141,7 +149,7 @@ export function useLiveSupport(open, id, browseOnly = false) {
     setError('')
     try {
       const data = { action, ...(score ? { rating: String(score) } : {}) }
-      save(await accountRequest(path(chatId) + 'feedback/', { method: 'POST', data }))
+      save(await chatSession.post(path(chatId) + 'feedback/', { data }))
       setReload((value) => value + 1)
       return true
     } catch (failure) {
@@ -168,6 +176,7 @@ export function useLiveSupport(open, id, browseOnly = false) {
     setDetails({})
     setTranscriptError(null)
     setOutgoing(null)
+    chatSession.reset()
     pending.current = null
     launch.current = null
   }, retryLoad: () => setReload((value) => value + 1) }

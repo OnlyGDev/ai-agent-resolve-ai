@@ -1,12 +1,16 @@
 import { apiCredentials, apiUrl } from './apiEndpoints.js'
 
-export async function accountRequest(path, { method = 'GET', data, signal, extraHeaders } = {}) {
+export async function fetchAccountCsrf(signal) {
+  const csrf = await fetch(apiUrl('/api/auth/csrf/'), { credentials: apiCredentials, cache: 'no-store', signal })
+  const token = csrf.ok && (await csrf.json()).csrf_token
+  if (typeof token !== 'string' || !token) throw new Error('Could not start a secure session. Try again.')
+  return token
+}
+
+export async function accountRequest(path, { method = 'GET', data, signal, extraHeaders, csrfToken } = {}) {
   const headers = { Accept: 'application/json', ...extraHeaders }
   if (method !== 'GET') {
-    const csrf = await fetch(apiUrl('/api/auth/csrf/'), { credentials: apiCredentials, cache: 'no-store', signal })
-    const token = csrf.ok && (await csrf.json()).csrf_token
-    if (!token) throw new Error('Could not start a secure session. Try again.')
-    headers['X-CSRFToken'] = token
+    headers['X-CSRFToken'] = csrfToken ?? await fetchAccountCsrf(signal)
     headers['Content-Type'] = 'application/json'
   }
   const response = await fetch(apiUrl(path), {

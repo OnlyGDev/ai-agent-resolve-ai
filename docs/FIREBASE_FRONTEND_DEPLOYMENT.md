@@ -143,3 +143,10 @@ Resuming a support chat reads the transcript over HTTP independently of the
 notification socket. Socket notices queue at most one newer read without
 interrupting the first. If the transcript fails to load, retry from inside
 the support panel; the rest of the storefront does not need a reload.
+
+
+The signed-in support panel prefetches its CSRF token and reuses it in memory
+for up to five minutes, avoiding a separate token request on each message.
+Django still validates the cookie and CSRF header on every write. The panel
+drops its token on close or authentication rejection and does not auto-replay
+a rejected write.
