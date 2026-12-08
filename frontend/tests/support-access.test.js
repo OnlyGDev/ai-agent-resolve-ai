@@ -16,3 +16,12 @@ test('custom storefront and local development keep their own login route', () =>
     assert.deepEqual(supportAccess(origin), { browseOnly: false, signInHref: '/login' })
   }
 })
+
+test('guest conversations and ticket reviews use separate support routes', async () => {
+  const { supportConversationPath, supportTicketReviewPath } = await import('../src/supportAccess.js')
+  assert.equal(supportConversationPath(null, true), '/api/support/guest/conversations/')
+  assert.equal(supportConversationPath('chat-123', true), '/api/support/guest/conversations/chat-123/')
+  assert.equal(supportTicketReviewPath('chat-123', true), '/api/support/guest/conversations/chat-123/ticket/')
+  assert.equal(supportConversationPath('chat-123'), '/api/support/conversations/chat-123/')
+  assert.equal(supportTicketReviewPath('chat-123'), '/api/support/tickets/from-chat/chat-123/')
+})
