@@ -191,3 +191,16 @@ authorize live external routing, replay old records, or install a webhook.
 Apply the migration and collect static files before restarting the web
 service. Verify Redis PING, Supervisor status, the worker's Celery ping,
 and the public HTTPS health route. Back up the database before migrating.
+
+## Guest support proxy
+
+On the public API host, allow only the following guest-chat routes from the live storefront origin (`https://resolveai.onlyg.dev`). Preserve the existing 12 KB request limit and chat rate limits, and proxy these paths to the same loopback Django service. Django still enforces CSRF and session ownership.
+
+| Public path | Methods |
+| --- | --- |
+| `/api/support/guest/conversations/` | GET, POST, OPTIONS |
+| `/api/support/guest/conversations/<uuid>/` | GET, OPTIONS |
+| `/api/support/guest/conversations/<uuid>/messages/` | POST, OPTIONS |
+| `/api/support/guest/conversations/<uuid>/ticket/` | GET, POST, OPTIONS |
+
+Keep the rest of the public allowlist and private admin routing unchanged. Apply migrations before making the public routes available. Run `nginx -t` before reloading. See [Guest customer chat](SUPPORT_ASSISTANT_GUIDE.md#guest-customer-chat) for the kill switch, data retention, and smoke tests.
