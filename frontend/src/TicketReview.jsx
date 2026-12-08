@@ -6,6 +6,7 @@ export default function TicketReview({ conversationId, guest = false, onBack, on
   const target = supportTicketReviewPath(conversationId, guest)
   const [draft, setDraft] = useState(null)
   const [email, setEmail] = useState('')
+  const [emailValid, setEmailValid] = useState(false)
   const [categories, setCategories] = useState([])
   const [ticket, setTicket] = useState(null)
   const [zoho, setZoho] = useState(false)
@@ -34,7 +35,7 @@ export default function TicketReview({ conversationId, guest = false, onBack, on
 
   async function submit(event) {
     event.preventDefault()
-    if (posting.current || !draft?.summary.trim() || !draft.subject.trim() || (guest && !email.trim())) return
+    if (posting.current || !draft?.summary.trim() || !draft.subject.trim() || (guest && !emailValid)) return
     // Generate a key on the first deliberate click. Retrying the same review
     // after a disconnect cannot file the same issue twice.
     keyRef.current ??= crypto.randomUUID()
@@ -75,14 +76,18 @@ export default function TicketReview({ conversationId, guest = false, onBack, on
       {error && <p role="alert" className="sa-ticket-error">{error}</p>}
       {draft ? <form className="sa-ticket-form" onSubmit={submit}>
         {guest && <label>Email for your ticket<input name="email" type="email" autoComplete="email" value={email}
-          onChange={(event) => setEmail(event.target.value)} maxLength={254} required disabled={busy}/></label>}
+          onChange={(event) => {
+            setEmail(event.currentTarget.value)
+            setEmailValid(event.currentTarget.validity.valid)
+          }} aria-describedby="guest-ticket-email-hint" maxLength={254} required disabled={busy}/></label>}
+        {guest && <p id="guest-ticket-email-hint" className="sa-caption">Enter your email to enable Submit ticket.</p>}
         <label>Subject<input name="subject" value={draft.subject} onChange={change} maxLength={160} required disabled={busy}/></label>
         <label>Category<select name="category" value={draft.category} onChange={change} disabled={busy}>
           {categories.map(({ value, label }) => <option value={value} key={value}>{label}</option>)}
         </select></label>
         <label>What happened?<textarea name="summary" value={draft.summary} onChange={change} rows={5} maxLength={1500} required disabled={busy}/></label>
         <p className="sa-caption">Don’t include passwords, verification codes, or payment details.</p>
-        <button type="submit" className="sa-primary" disabled={busy || !draft.subject.trim() || !draft.summary.trim() || (guest && !email.trim())}>{busy ? 'Submitting…' : 'Submit ticket'}</button>
+        <button type="submit" className={guest ? 'sa-primary sa-guest-ticket-submit' : 'sa-primary'} disabled={busy || !draft.subject.trim() || !draft.summary.trim() || (guest && !emailValid)}>{busy ? 'Submitting…' : 'Submit ticket'}</button>
       </form> : error ? <button type="button" className="sa-outline" onClick={() => { setError(''); setAttempt(attempt+1) }}>Try again</button>
         : <p role="status">Preparing the draft…</p>}
     </>}

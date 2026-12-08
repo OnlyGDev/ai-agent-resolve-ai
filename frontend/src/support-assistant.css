@@ -115,3 +115,9 @@ dialog.studio-assistant {
 
 .studio-assistant .sa-action-link { display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
 .studio-assistant .sa-action-link:focus-visible { outline:2px solid var(--sa-dark); outline-offset:3px; }
+
+/* Keep the guest action visibly unavailable until the ticket is ready. */
+.studio-assistant .sa-guest-ticket-submit:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
