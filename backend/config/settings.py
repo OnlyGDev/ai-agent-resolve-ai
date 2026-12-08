@@ -55,6 +55,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+SUPPORT_GUEST_CHAT_ENABLED = env.bool("SUPPORT_GUEST_CHAT_ENABLED", default=True)
 SUPPORT_CHAT_AI_ENABLED = env.bool("SUPPORT_CHAT_AI_ENABLED", default=False)
 SUPPORT_CHAT_GROUNDED_HELP = env.bool("SUPPORT_CHAT_GROUNDED_HELP", default=False)
 STAFF_OPERATIONS_ENABLED = env.bool("STAFF_OPERATIONS_ENABLED", default=DEBUG)

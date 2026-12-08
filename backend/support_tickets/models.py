@@ -36,7 +36,10 @@ def make_ticket_reference():
 class SupportTicket(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     reference = models.CharField(max_length=19, unique=True, default=make_ticket_reference, editable=False)
-    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="support_tickets")
+    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="support_tickets", null=True, blank=True)
+    guest_email = models.EmailField(blank=True, db_default="")
+    guest_conversation = models.OneToOneField("support_chat.GuestConversation", on_delete=models.SET_NULL,
+                                             null=True, blank=True, related_name="ticket")
     conversation = models.ForeignKey("support_chat.ChatConversation", on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name="tickets")
     order = models.ForeignKey("orders.Order", on_delete=models.SET_NULL, null=True, blank=True, related_name="support_tickets")
@@ -63,6 +66,11 @@ class SupportTicket(models.Model):
             models.CheckConstraint(condition=models.Q(status__in=TicketStatus.values), name="ticket_valid_status"),
             models.CheckConstraint(condition=models.Q(category__in=TicketCategory.values), name="ticket_valid_category"),
             models.CheckConstraint(condition=~models.Q(subject="") & ~models.Q(summary=""), name="ticket_required_content"),
+            models.CheckConstraint(condition=(
+                models.Q(customer__isnull=False, guest_email="", guest_conversation__isnull=True)
+                | (models.Q(customer__isnull=True, conversation__isnull=True, order__isnull=True,
+                            zoho_sync_state=ZohoSyncState.LOCAL, zoho_ticket_id__isnull=True) & ~models.Q(guest_email=""))
+            ), name="ticket_customer_or_local_guest"),
             models.CheckConstraint(condition=~models.Q(zoho_ticket_id=""), name="ticket_zoho_id_not_blank"),
         ]
 

@@ -1,6 +1,14 @@
 # Studio Shop support assistant: customer stories and intake guide
 
-**Status:** Design draft. Today Studio Shop has a frontend chat preview, a demo catalog, a browser-local bag, accounts, demo checkout, private receipts, and simulated tracking. Persistent support conversations, tickets, screenshot intake, AI, and Zoho sync are not implemented.
+**Status:** The scenarios below are a design guide, not a list of shipped features. See the guest flow below for current behavior.
+
+## Guest customer chat
+
+- Signed-out shoppers can open chat on the storefront without creating an account. The assistant can answer general questions about getting started, signing in, ordering and public shop policies, and can link to approved Help Center articles. It cannot see accounts, staff tools, private order records or shipping status. Those lookups still require customer sign-in and order ownership.
+- Guest chat history belongs to the current browser session and expires after 24 hours. It is separate from account history and is not imported when a shopper signs in. Don't enter passwords, payment details or other sensitive information.
+- Guests can review a support ticket and edit its details. The guest must enter a valid contact email and explicitly submit. This records the ticket for staff and shows a reference; it does not verify the email address, create an account, send email automatically, or trigger the existing Zoho Desk and ClickUp integrations. Signed-in support is unchanged.
+- To disable guest endpoints temporarily, set `SUPPORT_GUEST_CHAT_ENABLED=false` and restart the web service. Bounded cleanup runs as guest sessions are created. Run `manage.py prune_guest_support` to clear expired guest conversations and rate-limit buckets on demand; staff ticket records are retained.
+- Release in this order: verify the backend on the intended revision, apply pending migrations, restart the deployed web service, then confirm the Firebase storefront release. Verify signed-out greetings, login help, a public Help Center answer, the ask-to-sign-in response for order status, and the ticket review email field. Use test data for final submission checks before deploying; don't create sample tickets in the live staff queue.
 
 ## 1. The customer flow
 

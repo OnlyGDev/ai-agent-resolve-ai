@@ -3,6 +3,7 @@ from unittest.mock import patch
 from uuid import UUID, uuid4
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -15,9 +16,13 @@ from .issue_context import safe_issue_summary
 from .ticket_intake import ASK_FOR_DETAILS
 
 
-@override_settings(SUPPORT_CHAT_AI_ENABLED=True, OPENAI_API_KEY="test-only")
+@override_settings(
+    SUPPORT_CHAT_AI_ENABLED=True, OPENAI_API_KEY="test-only",
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "order-help-tests"}},
+)
 class OrderHelpTests(TestCase):
     def setUp(self):
+        cache.clear()  # TestCase reuses user IDs; don't carry rate limits between tests.
         users=get_user_model().objects
         self.user=users.create_user(email="order-help@example.test")
         self.other=users.create_user(email="order-help-other@example.test")

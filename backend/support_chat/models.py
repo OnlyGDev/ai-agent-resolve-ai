@@ -115,3 +115,29 @@ class ChatMessage(models.Model):
     def save(self, *args, **kwargs):
         self.clean()
         return super().save(*args, **kwargs)
+
+
+class GuestConversation(models.Model):
+    """Short-lived anonymous transcript, never linked to an account or order."""
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    owner_hash = models.CharField(max_length=64)
+    start_key = models.UUIDField()
+    messages = models.JSONField(default=list)
+    pending = models.UUIDField(null=True, blank=True)
+    pending_since = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("owner_hash", "start_key"), name="guest_chat_unique_start")]
+        indexes = [models.Index(fields=("owner_hash", "-updated_at"), name="guest_chat_owner_recent")]
+
+
+class GuestRateBucket(models.Model):
+    """Quotas shared by all processes; no raw IP address is stored."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    expires_at = models.DateTimeField(db_index=True)
+    count = models.PositiveIntegerField(default=0)

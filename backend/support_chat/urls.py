@@ -4,8 +4,13 @@ from .apis import (ConversationDetailAPIView, ConversationFeedbackAPIView, Conve
                    MessageRetryAPIView)
 
 from .customer_help import HelpArticleView
+from .guest import GuestConversationView, GuestListView, GuestMessageView, GuestTicketView
 
 urlpatterns = [
+    path("guest/conversations/", GuestListView.as_view(), name="guest-support-conversations"),
+    path("guest/conversations/<uuid:conversation_id>/", GuestConversationView.as_view(), name="guest-support-conversation"),
+    path("guest/conversations/<uuid:conversation_id>/messages/", GuestMessageView.as_view(), name="guest-support-message"),
+    path("guest/conversations/<uuid:conversation_id>/ticket/", GuestTicketView.as_view(), name="guest-support-ticket"),
     path("help/", HelpArticleView.as_view(), name="support-help-center"),
     path("help/<slug:slug>/", HelpArticleView.as_view(), name="support-help-article"),
     path("conversations/", ConversationListAPIView.as_view(), name="support-conversations"),
